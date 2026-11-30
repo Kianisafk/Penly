@@ -1,5 +1,5 @@
 // Penly offline helper: keeps a copy of the app so it opens without internet.
-const CACHE = 'penly-v1';
+const CACHE = 'penly-v2';
 const CORE = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',

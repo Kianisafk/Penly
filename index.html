@@ -139,16 +139,82 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
 .tpl.on canvas{box-shadow:0 0 0 3px var(--acc)}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);transform:translateX(-50%);z-index:40;background:#16181d;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;font-size:15px;max-width:calc(100vw - 32px);box-shadow:0 10px 30px -8px rgba(0,0,0,.5)}
 #loading{padding:60px max(5vw,16px)}
+/* profiles + branding */
+#who{position:fixed;inset:0;overflow:auto;background:var(--bg);z-index:10;display:grid;place-items:center;padding:calc(env(safe-area-inset-top,0px) + 32px) max(5vw,16px) 48px}
+.whoin{width:min(820px,100%);text-align:center}
+.whobrand h1{font-size:68px;font-weight:800;letter-spacing:-.03em;line-height:1;margin:0}
+.by{margin:10px 0 0;font-weight:700;color:var(--acc);font-size:16px;letter-spacing:0}
+.lhead h1 .by{display:inline-block;font-size:15px;margin:0 0 0 12px;vertical-align:middle}
+#whoTitle{font-size:24px;font-weight:700;margin:48px 0 24px}
+.wholist{display:flex;flex-wrap:wrap;gap:22px;justify-content:center}
+.pcard{display:grid;justify-items:center;gap:10px;width:136px;padding:16px 8px;border-radius:16px;font-weight:700;font-size:17px;overflow-wrap:anywhere}
+.pcard:hover{background:var(--panel)}
+.pcard small{font-size:12px;color:var(--mut);font-weight:600;margin-top:-6px}
+.av{display:grid;place-items:center;border-radius:50%;color:#fff;font-style:normal;font-weight:800;width:32px;height:32px;font-size:15px;flex:none}
+.pcard.add .av{background:var(--panel);color:var(--mut);border:2px dashed var(--line)}
+.whob{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px 0 6px;border-radius:22px;border:1px solid var(--line);font-weight:700;max-width:220px}
+.whob span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.whob:hover{background:var(--panel)}
+input.pin{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:22px;letter-spacing:.4em;text-align:center}
+.chk{display:flex!important;align-items:center;gap:8px;font-weight:500!important}
+.small{font-size:14px}
+.err{color:var(--danger);font-weight:600;margin:12px 0 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.mbox input[type=date],.mbox input[type=time]{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);min-height:44px}
+/* pen kinds + typing */
+.kind{height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--line);font-weight:600;font-size:15px;white-space:nowrap;flex:none;margin-left:4px}
+.fsb{min-width:40px;height:44px;border-radius:10px;font-weight:800;flex:none}
+.fsb.on{background:var(--accbg);color:var(--acc)}
+#typer{position:absolute;z-index:2;margin:0;border:0;outline:1.5px dashed var(--acc);border-radius:2px;background:transparent;resize:none;overflow:hidden;font-family:Figtree,system-ui,sans-serif;font-weight:500;line-height:1.3;white-space:pre-wrap;overflow-wrap:break-word;box-sizing:border-box}
+/* calendar */
+#cal{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){#cal{grid-template-columns:minmax(0,1fr)}}
+.month{border:1px solid var(--line);border-radius:14px;padding:16px}
+.mhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.mhead h3,.agenda h3{margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em}
+.agenda h3{margin-bottom:10px}
+.mnav{display:flex;gap:6px;flex-wrap:wrap}
+.btn.sq{width:44px;padding:0;justify-content:center;font-size:20px}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd{font-size:13px;color:var(--mut);font-weight:600;text-align:center;padding:4px 0}
+.day{min-height:86px;border-radius:8px;background:var(--panel);display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:5px;text-align:left;overflow:hidden}
+.day .num{font-size:14px;font-weight:700;align-self:flex-start;padding:0 6px;border-radius:20px}
+.day.out{opacity:.45}
+.day.today .num{color:#fff;background:var(--acc)}
+.day.sel{box-shadow:inset 0 0 0 2px var(--acc)}
+.chip{display:block;font-size:12px;font-weight:600;line-height:1.3;padding:1px 5px;border-radius:4px;background:color-mix(in srgb,var(--t) 16%,transparent);border-left:3px solid var(--t);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.done{text-decoration:line-through;opacity:.6}
+.more{font-size:12px;color:var(--mut)}
+@media(max-width:600px){.day{min-height:54px}.chip{font-size:0;height:6px;padding:0;border-left:0;background:var(--t)}}
+.ev{display:flex;align-items:flex-start;gap:12px;padding:12px;border-radius:12px;border:1px solid var(--line);border-left:5px solid var(--t);margin-bottom:8px;cursor:pointer}
+.ev:hover{background:var(--panel)}
+.ev .ck{width:28px;height:28px;flex:none;border-radius:8px;border:2px solid var(--t);color:#fff;font-weight:800;display:grid;place-items:center}
+.ev.done .ck{background:var(--t)}
+.ev.done b{text-decoration:line-through;color:var(--mut)}
+.evb{flex:1}
+.evb b{display:block;line-height:1.3}
+.evb small{color:var(--mut);font-size:13px}
+.evb p{margin:4px 0 0;font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+.nbchip{flex:none;max-width:40%;font-size:13px;font-weight:700;color:#fff;background:var(--c);padding:5px 10px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.due{position:absolute;top:7px;left:calc(13% + 7px);right:7px;background:#fff;color:#16181d;font-size:12px;font-weight:700;padding:2px 7px;border-radius:6px;border-left:4px solid var(--t);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
-<div id="lib">
+<div id="who" hidden>
+  <div class="whoin">
+    <div class="whobrand"><h1>Penly</h1><p class="by">made by Kianimon</p></div>
+    <h2 id="whoTitle">Who's writing?</h2>
+    <div id="whoList" class="wholist"></div>
+  </div>
+</div>
+<div id="lib" hidden>
   <header class="lhead">
     <div>
-      <h1>Penly</h1>
+      <h1>Penly<span class="by">made by Kianimon</span></h1>
       <p id="storeNote" class="mut">Handwritten notes for school</p>
     </div>
     <div class="lact">
+      <button id="bWho" class="whob" hidden></button>
       <input id="q" type="search" placeholder="Search notebooks and PDFs" aria-label="Search" autocomplete="off">
       <button id="bBackup" class="btn">Backup</button>
       <button id="bImport" class="btn">Import PDF</button>
@@ -162,6 +228,7 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
       <h2 id="secTitle">All notebooks</h2>
       <div id="grid" class="grid"></div>
       <div id="results" class="res" hidden></div>
+      <div id="cal" hidden></div>
     </main>
   </div>
 </div>
@@ -224,6 +291,8 @@ const SIZES = {pen:[1.3,2.1,3.3], hl:[8,14,22], eraser:[6,12,22]};
 
 /* ---------- storage: everything stays on this device (IndexedDB) ---------- */
 const S = {mode:'memory', assets:null, dl:null};
+let PID = null;
+const K = id => id[0] === '!' ? id.slice(1) : PID + ':' + id;
 const MEM = {}, MEMB = {};
 let IDB = null;
 function openIdb(){
@@ -252,11 +321,12 @@ async function initStore(){
   }};
 }
 async function dget(id){
-  if (S.mode === 'idb'){ const v = await tx('docs', 'readonly', st => st.get(id)); return v ? clone(v) : null; }
-  return MEM[id] ? clone(MEM[id]) : null;
+  if (S.mode === 'idb'){ const v = await tx('docs', 'readonly', st => st.get(K(id))); return v ? clone(v) : null; }
+  return MEM[K(id)] ? clone(MEM[K(id)]) : null;
 }
-function dset(id, data){ const body = clone(data); return S.mode === 'idb' ? tx('docs', 'readwrite', st => st.put(body, id)) : Promise.resolve(MEM[id] = body); }
-function ddel(id){ return S.mode === 'idb' ? tx('docs', 'readwrite', st => st.delete(id)) : Promise.resolve(delete MEM[id]); }
+function dset(id, data){ const body = clone(data); return S.mode === 'idb' ? tx('docs', 'readwrite', st => st.put(body, K(id))) : Promise.resolve(MEM[K(id)] = body); }
+function ddel(id){ return S.mode === 'idb' ? tx('docs', 'readwrite', st => st.delete(K(id))) : Promise.resolve(delete MEM[K(id)]); }
+function rawDel(k){ return S.mode === 'idb' ? tx('docs', 'readwrite', st => st.delete(k)) : Promise.resolve(delete MEM[k]); }
 function putBlob(id, b){ return S.mode === 'idb' ? tx('blobs', 'readwrite', st => st.put(b, id)) : Promise.resolve(MEMB[id] = b); }
 function getBlob(id){ return S.mode === 'idb' ? tx('blobs', 'readonly', st => st.get(id)) : Promise.resolve(MEMB[id]); }
 function allKeys(store){ return S.mode === 'idb' ? tx(store, 'readonly', st => st.getAllKeys()) : Promise.resolve(Object.keys(store === 'docs' ? MEM : MEMB)); }
@@ -272,10 +342,17 @@ async function saveBackup(){
   if (dirty && dirty.size) await flushSave();
   toast('Making backup…', true);
   try {
-    const out = {app: 'penly', v: 1, created: new Date().toISOString(), docs: {}, blobs: {}};
-    for (const k of await allKeys('docs')) if (k !== 'meta') out.docs[k] = await dget(k);
-    for (const k of await allKeys('blobs')){ const b = await getBlob(k); if (b) out.blobs[k] = {type: b.type || 'application/octet-stream', data: await b64(b)}; }
-    const d = new Date(), name = 'Penly backup ' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.json';
+    const prof = curProfile(), pre = PID + ':';
+    const out = {app: 'penly', v: 2, profile: prof ? prof.name : '', created: new Date().toISOString(), docs: {}, blobs: {}};
+    const keys = (await allKeys('docs')).map(String).filter(k => k.startsWith(pre)).map(k => k.slice(pre.length)).filter(k => k !== 'meta');
+    const used = new Set();
+    for (const k of keys){
+      const v = await dget(k); out.docs[k] = v;
+      if (k.startsWith('nb_') && v && v.pdf) used.add(v.pdf);
+      if (k.startsWith('pg_') && v && v.e) for (const el of v.e) if (el.asset) used.add(el.asset);
+    }
+    for (const k of used){ const b = await getBlob(k); if (b) out.blobs[k] = {type: b.type || 'application/octet-stream', data: await b64(b)}; }
+    const d = new Date(), name = 'Penly backup ' + (prof ? prof.name + ' ' : '') + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.json';
     await S.dl.save({filename: name, data: new Blob([JSON.stringify(out)], {type: 'application/json'})});
     await dset('meta', {lastBackup: Date.now()});
     hideToast(); updateStoreNote();
@@ -293,7 +370,11 @@ async function restoreBackup(file){
     toast('Restoring…', true);
     try {
       for (const [k, b] of Object.entries(data.blobs || {})) await putBlob(k, unb64(b.data, b.type));
-      for (const [k, v] of Object.entries(data.docs)) if (k !== 'index' && k !== 'meta' && v) await dset(k, v);
+      for (const [k, v] of Object.entries(data.docs)) if (k !== 'index' && k !== 'meta' && k !== 'events' && v) await dset(k, v);
+      if (data.docs.events && data.docs.events.list){
+        for (const ev of data.docs.events.list){ const i = EVENTS.list.findIndex(x => x.id === ev.id); if (i >= 0) EVENTS.list[i] = ev; else EVENTS.list.push(ev); }
+        await dset('events', EVENTS);
+      }
       const bi = data.docs.index || {folders: [], notebooks: []};
       for (const f of bi.folders || []) if (!IDX.folders.some(x => x.id === f.id)) IDX.folders.push(f);
       for (const nb of bi.notebooks || []){ const i = IDX.notebooks.findIndex(x => x.id === nb.id); if (i >= 0) IDX.notebooks[i] = nb; else IDX.notebooks.push(nb); delete txCache[nb.id]; delete pdfDocs[nb.id]; }
@@ -419,31 +500,59 @@ function bbox(st){
   const m = st.w * 1.3 + 1;
   return st._b = [a - m, b - m, c + m, d + m];
 }
-function radius(st, pr){ return st.t === 'h' ? st.w / 2 : st.w * (.35 + .9 * pr) / 2; }
+const PEN_KINDS = [['g', 'Gel pen'], ['b', 'Ballpoint'], ['f', 'Fountain pen'], ['r', 'Brush pen'], ['c', 'Pencil']];
+function radius(st, pr, ang){
+  if (st.t === 'h') return st.w / 2;
+  switch (st.k){
+    case 'b': return st.w * (.42 + .16 * pr);
+    case 'f': return st.w * (.3 + .9 * pr) / 2 * (.3 + 1.05 * Math.abs(Math.sin((ang || 0) - Math.PI / 4))) * 1.2;
+    case 'r': return st.w * (.08 + 1.6 * Math.pow(pr, 1.4)) / 2 * 1.5;
+    case 'c': return st.w * (.38 + .45 * pr) / 2;
+    default: return st.w * (.35 + .9 * pr) / 2;
+  }
+}
+let noiseCv = null; const patCache = {};
+function pencilFill(ctx, color){
+  if (patCache[color]) return patCache[color];
+  if (!noiseCv){
+    noiseCv = document.createElement('canvas'); noiseCv.width = noiseCv.height = 48;
+    const x = noiseCv.getContext('2d'), im = x.createImageData(48, 48);
+    for (let i = 0; i < im.data.length; i += 4){ const a = Math.random(); im.data[i+3] = a < .22 ? 30 : a < .55 ? 150 : 235; }
+    x.putImageData(im, 0, 0);
+  }
+  const c = document.createElement('canvas'); c.width = c.height = 48;
+  const x = c.getContext('2d'); x.fillStyle = color; x.fillRect(0, 0, 48, 48);
+  x.globalCompositeOperation = 'destination-in'; x.drawImage(noiseCv, 0, 0);
+  return patCache[color] = ctx.createPattern(c, 'repeat');
+}
 function strokePath(st){
   if (st._path) return st._path;
   const p = st.p, n = p.length / 3, path = new Path2D();
-  if (n === 1){ path.arc(p[0], p[1], radius(st, p[2]), 0, 7); return st._path = path; }
-  const L = [], R = [], ang = [];
+  if (n === 1){ path.arc(p[0], p[1], Math.max(.3, radius(st, p[2], 0)), 0, 7); return st._path = path; }
+  const L = [], R = [], ang = [], rad = [];
   for (let i = 0; i < n; i++){
     const a = Math.max(i - 1, 0) * 3, b = Math.min(i + 1, n - 1) * 3;
     let dx = p[b] - p[a], dy = p[b+1] - p[a+1]; const len = Math.hypot(dx, dy) || 1;
-    const nx = -dy / len, ny = dx / len, r = radius(st, p[i*3+2]), x = p[i*3], y = p[i*3+1];
-    L.push(x + nx * r, y + ny * r); R.push(x - nx * r, y - ny * r); ang.push(Math.atan2(ny, nx));
+    let r = radius(st, p[i*3+2], Math.atan2(dy, dx));
+    if (st.k === 'r' || st.k === 'f'){ const f = Math.min(1, (i + 1) / 5, (n - i) / 5); r *= .45 + .55 * f; }
+    r = Math.max(.15, r);
+    const nx = -dy / len, ny = dx / len, x = p[i*3], y = p[i*3+1];
+    L.push(x + nx * r, y + ny * r); R.push(x - nx * r, y - ny * r); ang.push(Math.atan2(ny, nx)); rad.push(r);
   }
   path.moveTo(L[0], L[1]);
   for (let i = 1; i < n; i++) path.lineTo(L[i*2], L[i*2+1]);
   const e = (n - 1) * 3;
-  path.arc(p[e], p[e+1], radius(st, p[e+2]), ang[n-1], ang[n-1] - Math.PI, true);
+  path.arc(p[e], p[e+1], rad[n-1], ang[n-1], ang[n-1] - Math.PI, true);
   for (let i = n - 1; i >= 0; i--) path.lineTo(R[i*2], R[i*2+1]);
-  path.arc(p[0], p[1], radius(st, p[2]), ang[0] + Math.PI, ang[0], true);
+  path.arc(p[0], p[1], rad[0], ang[0] + Math.PI, ang[0], true);
   path.closePath();
   return st._path = path;
 }
 function inkColor(c, paper){ return (paper === 'dark' && c === '#1b1b1f') ? '#f2f3f5' : c; }
 function drawStroke(ctx, st, paper){
-  ctx.fillStyle = inkColor(st.c, paper);
-  ctx.globalAlpha = st.t === 'h' ? .38 : 1;
+  const col = inkColor(st.c, paper);
+  ctx.fillStyle = (st.k === 'c' && st.t !== 'h') ? pencilFill(ctx, col) : col;
+  ctx.globalAlpha = st.t === 'h' ? .38 : st.k === 'c' ? .92 : 1;
   ctx.fill(strokePath(st));
   ctx.globalAlpha = 1;
 }
@@ -452,7 +561,7 @@ function drawStrokes(ctx, strokes, paper, view){
   for (const st of strokes) if (st.t === 'h' && vis(st)) drawStroke(ctx, st, paper);
   for (const st of strokes) if (st.t !== 'h' && vis(st)) drawStroke(ctx, st, paper);
 }
-function cloneStroke(st){ return {t:st.t, c:st.c, w:st.w, p:st.p.slice()}; }
+function cloneStroke(st){ return {t:st.t, k:st.k, c:st.c, w:st.w, p:st.p.slice()}; }
 function moveStroke(st, dx, dy){ const p = st.p; for (let i = 0; i < p.length; i += 3){ p[i] = Math.round((p[i] + dx) * 10) / 10; p[i+1] = Math.round((p[i+1] + dy) * 10) / 10; } st._b = null; st._path = null; }
 
 /* shape recognition: clean line, rectangle or ellipse */
@@ -486,7 +595,7 @@ function snapShape(st){
   if (!pts) return null;
   prs.sort((a, b) => a - b); const pr = prs[prs.length >> 1];
   const out = []; for (const [x, y] of pts) out.push(Math.round(x * 10) / 10, Math.round(y * 10) / 10, pr);
-  return {t:st.t, c:st.c, w:st.w, p:out};
+  return {t:st.t, k:st.k, c:st.c, w:st.w, p:out};
 }
 
 /* ---------- elements (text boxes and photos) ---------- */
@@ -518,6 +627,7 @@ function fitText(e){
 }
 function drawElements(ctx, pg, c){
   for (const e of c.elements){
+    if (typing && e.id === typing.id) continue;
     if (e.type === 'img'){
       const im = getImg(e.asset);
       if (im.complete && im.naturalWidth) ctx.drawImage(im, e.x, e.y, e.w, e.h);
@@ -578,9 +688,9 @@ let NB = null, NBD = null, pi = 0;
 const contents = {}, loadingP = {}, hist = {};
 let cam = {x: 0, y: 0, s: 1}, minS = .1, maxS = 8, lastW = 0;
 let tool = 'pen', shapes = false, finger = false;
-const TS = {pen: {c: PEN_COLORS[0], z: 1}, hl: {c: HL_COLORS[0], z: 1}, eraser: {z: 1}};
-try { const pref = JSON.parse(localStorage.getItem('penly:prefs') || 'null'); if (pref){ Object.assign(TS.pen, pref.pen); Object.assign(TS.hl, pref.hl); finger = !!pref.finger; } } catch(e){}
-function savePrefs(){ try { localStorage.setItem('penly:prefs', JSON.stringify({pen: TS.pen, hl: TS.hl, finger})); } catch(e){} }
+const TS = {pen: {c: PEN_COLORS[0], z: 1, k: 'g'}, hl: {c: HL_COLORS[0], z: 1}, eraser: {z: 1}, type: {c: PEN_COLORS[0], fs: 18}};
+try { const pref = JSON.parse(localStorage.getItem('penly:prefs') || 'null'); if (pref){ Object.assign(TS.pen, pref.pen); Object.assign(TS.hl, pref.hl); if (pref.type) Object.assign(TS.type, pref.type); finger = !!pref.finger; } } catch(e){}
+function savePrefs(){ try { localStorage.setItem('penly:prefs', JSON.stringify({pen: TS.pen, hl: TS.hl, type: TS.type, finger})); } catch(e){} }
 const curPg = () => NBD && NBD.pages[pi];
 const curC = () => { const p = curPg(); return p && contents[p.id]; };
 const pkey = (nbId, pgId, i) => 'pg_' + nbId + '_' + pgId + '_' + i;
@@ -723,6 +833,7 @@ function renderLive(){
   }
   if (eraserAt){ lctx.setLineDash([]); lctx.lineWidth = 1 / cam.s; lctx.strokeStyle = 'rgba(100,100,110,.8)'; lctx.beginPath(); lctx.arc(eraserAt[0], eraserAt[1], SIZES.eraser[TS.eraser.z] / cam.s * 1, 0, 7); lctx.stroke(); }
   lctx.restore();
+  if (typing) placeTyper();
   placeAbar();
 }
 function selBox(){
@@ -758,7 +869,7 @@ function buildAbar(){
   const c = curC();
   if (selEl){
     const e = c.elements.find(x => x.id === selEl);
-    if (e && e.type === 'text') abar.append(abtn('Edit', () => editText(e)));
+    if (e && e.type === 'text') abar.append(abtn('Edit', () => startTyping(e.id)));
     abar.append(abtn('Delete', () => { const s = snapshot(); c.elements = c.elements.filter(x => x.id !== selEl); selEl = null; commitHistory(s); requestRender(true); }));
     return;
   }
@@ -785,22 +896,26 @@ function buildAbar(){
 
 /* ---------- pointer input ---------- */
 const touches = new Map();
-let gesture = null, act = null, penBusyUntil = 0, dragging = false;
+let gesture = null, act = null, penBusyUntil = 0, dragging = false, tapInfo = null, lastTwoTap = 0;
 const rel = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 function isNav(e){ return e.pointerType === 'touch' && !finger; }
 stage.addEventListener('pointerdown', e => {
   if (!curPg() || !curC()) return;
   closeMenu();
-  if (e.pointerType === 'pen'){ touches.clear(); if (gesture){ gesture = null; endView(); } }
+  if (e.pointerType === 'pen'){ touches.clear(); tapInfo = null; if (gesture){ gesture = null; endView(); } }
   if (e.pointerType === 'touch' && (act && act.pen || performance.now() < penBusyUntil)) return;
   if (e.pointerType === 'touch' && act && !act.pen){
     // second finger while finger-drawing: cancel the stroke and scroll/zoom instead
     const c = curC(); if (act.changed && act.snap){ c.strokes = act.snap.s; c.elements = act.snap.e; requestRender(true); }
+    tapInfo = {t: act.t0 || performance.now(), max: 2, moved: 0, start: new Map([[act.id, [act.sx, act.sy]], [e.pointerId, rel(e)]])};
     touches.set(act.id, act.last || [act.sx, act.sy]); live = null; lasso = null; eraserAt = null; act = null; dragging = false;
     touches.set(e.pointerId, rel(e)); startGesture(); return;
   }
   if (isNav(e) || (e.pointerType === 'touch' && touches.size)){
-    touches.set(e.pointerId, rel(e)); stage.setPointerCapture(e.pointerId); startGesture(); return;
+    if (!touches.size) tapInfo = {t: performance.now(), max: 0, moved: 0, start: new Map()};
+    touches.set(e.pointerId, rel(e)); stage.setPointerCapture(e.pointerId);
+    if (tapInfo){ tapInfo.start.set(e.pointerId, rel(e)); tapInfo.max = Math.max(tapInfo.max, touches.size); }
+    startGesture(); return;
   }
   if (act) return;
   if (e.button > 0) return;
@@ -808,7 +923,11 @@ stage.addEventListener('pointerdown', e => {
   beginAction(e);
 });
 stage.addEventListener('pointermove', e => {
-  if (touches.has(e.pointerId)){ touches.set(e.pointerId, rel(e)); moveGesture(); return; }
+  if (touches.has(e.pointerId)){
+    touches.set(e.pointerId, rel(e));
+    if (tapInfo && tapInfo.start.has(e.pointerId)){ const s0 = tapInfo.start.get(e.pointerId), q = touches.get(e.pointerId); tapInfo.moved = Math.max(tapInfo.moved, Math.hypot(q[0] - s0[0], q[1] - s0[1])); }
+    moveGesture(); return;
+  }
   if (act && act.id === e.pointerId){
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
     for (const ev of (evs.length ? evs : [e])) moveAction(ev);
@@ -816,7 +935,7 @@ stage.addEventListener('pointermove', e => {
   } else if (tool === 'eraser' && e.pointerType !== 'touch'){ eraserAt = null; }
 });
 const endPtr = e => {
-  if (touches.has(e.pointerId)){ touches.delete(e.pointerId); if (touches.size) startGesture(); else { gesture = null; endView(); } return; }
+  if (touches.has(e.pointerId)){ touches.delete(e.pointerId); if (touches.size) startGesture(); else { gesture = null; endView(); checkTwoTap(); } return; }
   if (act && act.id === e.pointerId){ endAction(e); }
 };
 stage.addEventListener('pointerup', endPtr);
@@ -827,6 +946,14 @@ stage.addEventListener('wheel', e => {
   else { cam.x -= e.deltaX; cam.y -= e.deltaY; }
   requestRender(); clearTimeout(stage._wt); stage._wt = setTimeout(endView, 160);
 }, {passive: false});
+// two quick taps with two fingers = undo
+function checkTwoTap(){
+  const t = tapInfo; tapInfo = null; if (!t) return;
+  const now = performance.now();
+  if (t.max === 2 && now - t.t < 350 && t.moved < 14){
+    if (now - lastTwoTap < 550){ lastTwoTap = 0; undo(); } else lastTwoTap = now;
+  } else lastTwoTap = 0;
+}
 function zoomAt(mx, my, f){ const s = Math.min(maxS, Math.max(minS, cam.s * f)); const k = s / cam.s; cam.x = mx - (mx - cam.x) * k; cam.y = my - (my - cam.y) * k; cam.s = s; }
 function startGesture(){
   beginView();
@@ -848,13 +975,17 @@ function moveGesture(){
 }
 function pressureOf(e){ return e.pointerType === 'pen' ? Math.max(.05, Math.min(1, e.pressure || .5)) : .5; }
 function beginAction(e){
+  if (typing){
+    commitTyping();
+    if (tool === 'type'){ act = {id: e.pointerId, kind: 'none', pen: e.pointerType === 'pen', changed: false, t0: performance.now()}; return; }
+  }
   const [sx, sy] = rel(e), [x, y] = toPage(sx, sy), c = curC();
-  act = {id: e.pointerId, pen: e.pointerType === 'pen', snap: snapshot(), changed: false, sx, sy};
+  act = {id: e.pointerId, pen: e.pointerType === 'pen', snap: snapshot(), changed: false, sx, sy, t0: performance.now()};
   if (tool === 'pen' || tool === 'hl'){
     if (sel || selEl){ clearSel(); }
     act.kind = 'draw';
     const z = SIZES[tool][TS[tool].z];
-    live = {t: tool === 'hl' ? 'h' : 'p', c: TS[tool].c, w: z, p: []};
+    live = {t: tool === 'hl' ? 'h' : 'p', k: tool === 'pen' ? TS.pen.k : undefined, c: TS[tool].c, w: z, p: []};
     addPoint(x, y, pressureOf(e));
   } else if (tool === 'eraser'){
     act.kind = 'erase'; eraseAt(x, y);
@@ -862,6 +993,8 @@ function beginAction(e){
     const b = sel && selBox();
     if (b && x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]) startMove(x, y);
     else { clearSel(); act.kind = 'lasso'; lasso = [x, y]; }
+  } else if (tool === 'type'){
+    act.kind = 'type'; act.x = x; act.y = y;
   } else if (tool === 'select'){
     const b = selEl && selBox();
     const hr = 14 / cam.s;
@@ -949,7 +1082,62 @@ function endAction(e){
       sel = (ss.size || es.size) ? {strokes: ss, els: es} : null;
     }
   } else if (a.kind === 'moveSel' || a.kind === 'moveEl' || a.kind === 'resize'){ if (a.changed) commitHistory(a.snap); }
+  else if (a.kind === 'type'){
+    const [ux, uy] = rel(e);
+    if (Math.hypot(ux - a.sx, uy - a.sy) < 12){
+      const hit = [...c.elements].reverse().find(q => q.type === 'text' && a.x >= q.x && a.x <= q.x + q.w && a.y >= q.y && a.y <= q.y + q.h);
+      if (hit) startTyping(hit.id); else newTextAt(a.x, a.y);
+    }
+  }
   live = null;
+  requestRender(true);
+}
+
+/* ---------- keyboard typing ---------- */
+let typing = null;
+const typer = document.createElement('textarea');
+typer.id = 'typer'; typer.hidden = true; typer.setAttribute('autocapitalize', 'sentences'); typer.setAttribute('aria-label', 'Text');
+stage.append(typer);
+typer.addEventListener('pointerdown', e => e.stopPropagation());
+typer.addEventListener('input', () => { const e = typingEl(); if (!e) return; e.text = typer.value; fitText(e); placeTyper(); });
+typer.addEventListener('keydown', e => { if (e.key === 'Escape'){ e.preventDefault(); commitTyping(); } });
+typer.addEventListener('blur', () => setTimeout(() => { if (typing && document.activeElement !== typer) commitTyping(); }, 150));
+function typingEl(){ const c = curC(); return typing && c ? c.elements.find(q => q.id === typing.id) : null; }
+function placeTyper(){
+  const e = typingEl(); if (!e){ typer.hidden = true; return; }
+  const s = cam.s;
+  Object.assign(typer.style, {left: cam.x + e.x * s + 'px', top: cam.y + e.y * s + 'px', width: e.w * s + 'px', height: Math.max(e.h, e.fs * 1.3 + 12) * s + 'px', padding: 6 * s + 'px', fontSize: e.fs * s + 'px', color: inkColor(e.c || '#1b1b1f', curPg().paper)});
+}
+function startTyping(id, snap){
+  const c = curC(); if (!c) return;
+  if (typing) commitTyping();
+  const before = snap || snapshot();
+  c.elements = c.elements.map(q => q.id === id ? {...q} : q);
+  const e = c.elements.find(q => q.id === id); if (!e) return;
+  typing = {id, snap: before, orig: e.text};
+  selEl = null; sel = null;
+  typer.value = e.text; typer.hidden = false; placeTyper();
+  typer.focus();
+  try { typer.setSelectionRange(typer.value.length, typer.value.length); } catch(_){}
+  requestRender(true);
+}
+function newTextAt(x, y){
+  const pg = curPg(), c = curC(), snap = snapshot(), fs = TS.type.fs;
+  const w = Math.max(140, Math.min(440, pg.w - x - 16));
+  const e = {id: uid(), type: 'text', text: '', fs, c: TS.type.c, w, h: 0,
+    x: Math.max(4, Math.min(pg.w - w - 4, x - 6)), y: Math.max(4, Math.min(pg.h - fs * 1.3 - 16, y - fs * .65 - 6))};
+  fitText(e);
+  c.elements = c.elements.concat([e]);
+  startTyping(e.id, snap);
+}
+function commitTyping(){
+  const t = typing; if (!t) return; typing = null;
+  typer.hidden = true; if (document.activeElement === typer) typer.blur();
+  const c = curC(); if (!c) return;
+  const e = c.elements.find(q => q.id === t.id); if (!e) return;
+  const text = typer.value.replace(/\s+$/, '');
+  if (!text.trim()){ c.elements = c.elements.filter(q => q.id !== t.id); if (t.orig) commitHistory(t.snap); }
+  else { e.text = text; fitText(e); if (text !== t.orig) commitHistory(t.snap); }
   requestRender(true);
 }
 
@@ -960,13 +1148,14 @@ const ICONS = {
   eraser: '<path d="M8 20h12"/><path d="M4.6 15.4l9.8-9.8 5 5L11 19H8.2z"/><path d="M9.4 10.6l5 5"/>',
   lasso: '<ellipse cx="12" cy="9" rx="8" ry="5" stroke-dasharray="3 2.5"/><path d="M8 13.5c-1.5 2-1 4.5 1.5 4.5 2 0 2-2.5 0-2.5"/>',
   select: '<path d="M6 3l12 7.5-5.2 1.3L10 17z"/><path d="M13 12l4 5"/>',
+  type: '<path d="M5 7V4.5h14V7"/><path d="M12 4.5v15"/><path d="M9 19.5h6"/>',
   shapes: '<rect x="3" y="3" width="9" height="9" rx="1"/><circle cx="15.5" cy="15.5" r="5.5"/>'
 };
-const TOOL_NAMES = {pen: 'Pen', hl: 'Highlighter', eraser: 'Eraser', lasso: 'Lasso: select handwriting to move, recolor or delete', select: 'Select text boxes and photos', shapes: 'Shapes: lines, boxes and circles snap clean'};
+const TOOL_NAMES = {pen: 'Pen', hl: 'Highlighter', eraser: 'Eraser', lasso: 'Lasso: select handwriting to move, recolor or delete', select: 'Select text boxes and photos', type: 'Type with the keyboard: tap the page where you want to write', shapes: 'Shapes: lines, boxes and circles snap clean'};
 function icon(k){ return '<svg viewBox="0 0 24 24">' + ICONS[k] + '</svg>'; }
 function buildTools(){
   const bar = $('#tools'); bar.textContent = '';
-  for (const k of ['pen', 'hl', 'eraser', 'lasso', 'select']){
+  for (const k of ['pen', 'hl', 'eraser', 'lasso', 'type', 'select']){
     const b = document.createElement('button'); b.className = 'ib'; b.innerHTML = icon(k); b.title = TOOL_NAMES[k];
     b.setAttribute('aria-pressed', String(tool === k)); b.onclick = () => { tool = k; if (k !== 'lasso') sel = null; if (k !== 'select') selEl = null; buildTools(); requestRender(); };
     bar.append(b);
@@ -974,8 +1163,28 @@ function buildTools(){
   const sb = document.createElement('button'); sb.className = 'ib'; sb.innerHTML = icon('shapes'); sb.title = TOOL_NAMES.shapes;
   sb.setAttribute('aria-pressed', String(shapes)); sb.onclick = () => { shapes = !shapes; buildTools(); toast(shapes ? 'Shapes on: lines, boxes and circles snap clean' : 'Shapes off'); };
   bar.append(sb);
+  if (tool === 'type'){
+    const d = document.createElement('span'); d.className = 'sep'; bar.append(d);
+    for (const c of PEN_COLORS){
+      const b = document.createElement('button'); b.className = 'sw' + (TS.type.c === c ? ' on' : ''); b.style.background = c; b.title = 'Text color';
+      b.onclick = () => { TS.type.c = c; savePrefs(); const e = typingEl(); buildTools(); if (e){ e.c = c; placeTyper(); typer.focus(); } };
+      bar.append(b);
+    }
+    const d2 = document.createElement('span'); d2.className = 'sep'; bar.append(d2);
+    for (const [fs, lab, px] of [[14, 'S', 14], [18, 'M', 17], [26, 'L', 21], [38, 'XL', 25]]){
+      const b = document.createElement('button'); b.className = 'fsb' + (TS.type.fs === fs ? ' on' : ''); b.textContent = lab; b.style.fontSize = px + 'px'; b.title = 'Text size';
+      b.onclick = () => { TS.type.fs = fs; savePrefs(); const e = typingEl(); buildTools(); if (e){ e.fs = fs; fitText(e); placeTyper(); typer.focus(); } };
+      bar.append(b);
+    }
+  }
   if (tool === 'pen' || tool === 'hl' || tool === 'eraser'){
     const d = document.createElement('span'); d.className = 'sep'; bar.append(d);
+    if (tool === 'pen'){
+      const kb = document.createElement('button'); kb.className = 'kind'; kb.title = 'Pen type';
+      kb.textContent = (PEN_KINDS.find(k => k[0] === TS.pen.k) || PEN_KINDS[0])[1] + ' ▾';
+      kb.onclick = () => showMenu(kb, PEN_KINDS.map(([k, n]) => ({label: n, checked: TS.pen.k === k, action: () => { TS.pen.k = k; savePrefs(); buildTools(); }})));
+      bar.append(kb);
+    }
     if (tool !== 'eraser'){
       const cols = tool === 'pen' ? PEN_COLORS : HL_COLORS;
       for (const c of cols){ const b = document.createElement('button'); b.className = 'sw' + (TS[tool].c === c ? ' on' : ''); b.style.background = c; b.title = 'Color'; b.onclick = () => { TS[tool].c = c; savePrefs(); buildTools(); }; bar.append(b); }
@@ -1015,6 +1224,7 @@ async function openNotebook(id, page, pdfPage){
 }
 async function gotoPage(i, force){
   if (!NBD || i < 0 || i >= NBD.pages.length || (i === pi && !force)) return;
+  if (typing) commitTyping();
   if (act){ act = null; live = null; }
   const prev = curPg(); if (prev && prev.id && i !== pi) refreshThumb(prev);
   pi = i; clearSel(); updateHead();
@@ -1025,10 +1235,13 @@ async function gotoPage(i, force){
   const nx = NBD.pages[i + 1]; if (nx) loadPage(NB.id, nx);
 }
 function updateHead(){
-  $('#edPage').textContent = 'Page ' + (pi + 1) + ' of ' + NBD.pages.length;
+  let txt = 'Page ' + (pi + 1) + ' of ' + NBD.pages.length;
+  const ne = NB && nextEvent(NB.id); if (ne) txt += ' · ' + EV_TYPES[ne.type].n + ' ' + relDay(ne.date);
+  $('#edPage').textContent = txt;
   $('#bPrev').disabled = pi === 0; $('#bNext').disabled = pi >= NBD.pages.length - 1;
 }
 async function closeNotebook(){
+  if (typing) commitTyping();
   await flushSave();
   if (NB && NB._changed){ NB.modified = Date.now(); NB.pages = NBD.pages.length; delete NB._changed; saveIndex(); }
   NB = null; NBD = null; clearSel();
@@ -1209,7 +1422,7 @@ $('#bUndo').onclick = undo;
 $('#bRedo').onclick = redo;
 $('#bSide').onclick = () => { const s = $('#side'), on = s.hidden; s.hidden = !on; $('#bSide').setAttribute('aria-pressed', String(on)); if (on) buildSide(); };
 $('#bAdd').onclick = e => showMenu(e.currentTarget, [
-  {label: 'Text box', action: () => editText(null)},
+  {label: 'Text box (keyboard)', action: () => { tool = 'type'; buildTools(); const [cx, cy] = toPage(stage.clientWidth / 2, stage.clientHeight / 3); newTextAt(cx, cy); }},
   {label: 'Photo', action: () => $('#fImg').click()},
   {label: 'New page after this one', action: () => insertPage(newPageLike(curPg().pdf != null ? 'lined' : curPg().bg))}
 ]);
@@ -1218,6 +1431,7 @@ $('#bMore').onclick = e => showMenu(e.currentTarget, [
   {label: 'Draw with finger', checked: finger, action: () => { finger = !finger; savePrefs(); toast(finger ? 'Finger draws. Use two fingers to scroll and zoom.' : 'Only Apple Pencil draws. One finger scrolls.'); }},
   {label: 'Fit page to screen', action: () => { fit(); requestRender(true); }},
   {sep: true},
+  {label: 'Add test or assignment…', action: () => openEvent(null, {nb: NB.id})},
   {label: 'Export as PDF', action: exportPdf},
   {label: 'Rename notebook', action: () => askText('Rename notebook', 'Title', NB.title, 'Rename', v => { v = v.trim(); if (!v) return; NB.title = v; $('#edTitle').textContent = v; saveIndex(); })}
 ]);
@@ -1252,6 +1466,7 @@ function renderLib(){
   };
   item('all', 'All notebooks', IDX.notebooks.length);
   item('fav', 'Favorites', IDX.notebooks.filter(n => n.fav).length);
+  item('cal', 'Calendar', upcomingCount() || null);
   const h = document.createElement('div'); h.className = 'fh'; h.textContent = 'Folders'; nav.append(h);
   for (const f of IDX.folders){
     const fm = b => showMenu(b, [
@@ -1272,9 +1487,11 @@ function renderLib(){
     mb.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>';
     mb.onclick = () => nav.querySelector('.fi.on').oncontextmenu({preventDefault(){}});
     t.append(mb);
-  } else $('#secTitle').textContent = curFolder === 'fav' ? 'Favorites' : 'All notebooks';
+  } else $('#secTitle').textContent = curFolder === 'fav' ? 'Favorites' : curFolder === 'cal' ? 'Calendar' : 'All notebooks';
+  $('#cal').hidden = true;
   if ($('#q').value.trim()) return runSearch();
   $('#results').hidden = true;
+  if (curFolder === 'cal'){ $('#grid').hidden = true; renderCalendar(); return; }
   const grid = $('#grid'); grid.hidden = false; grid.textContent = '';
   const list = visible();
   if (!list.length){
@@ -1297,6 +1514,8 @@ function renderLib(){
     const lab = document.createElement('div'); lab.className = 'lab'; lab.textContent = n.title; cov.append(lab);
     if (n.pdf){ const bd = document.createElement('span'); bd.className = 'badge'; bd.textContent = 'PDF'; cov.append(bd); }
     if (n.fav){ const st = document.createElement('span'); st.className = 'star'; st.textContent = '★'; cov.append(st); }
+    const due = nextEvent(n.id);
+    if (due){ const dp = document.createElement('span'); dp.className = 'due'; dp.style.setProperty('--t', EV_TYPES[due.type].c); dp.textContent = EV_TYPES[due.type].n + ' ' + relDay(due.date); cov.append(dp); }
     cov.onclick = () => openNotebook(n.id);
     const meta = document.createElement('div'); meta.className = 'nbm';
     const txt = document.createElement('div'); const b = document.createElement('b'); b.textContent = n.title;
@@ -1428,21 +1647,249 @@ $('#bBackup').onclick = e => { if (IDX) showMenu(e.currentTarget, [
 $('#fRestore').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) restoreBackup(f); };
 $('#fPdf').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importPdf(f); };
 
+/* ---------- calendar ---------- */
+const EV_TYPES = {test: {n: 'Test', c: '#d64545'}, assignment: {n: 'Assignment', c: '#2f5fd0'}, homework: {n: 'Homework', c: '#2e9d62'}, other: {n: 'Other', c: '#7a7f88'}};
+let EVENTS = {list: []}, calMonth = null, calSel = null;
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const todayStr = () => ymd(new Date());
+function dayDiff(s){ return Math.round((parseYmd(s) - parseYmd(todayStr())) / 864e5); }
+function relDay(s){ const d = dayDiff(s); if (d === 0) return 'today'; if (d === 1) return 'tomorrow'; if (d === -1) return 'yesterday'; return d > 0 ? 'in ' + d + ' days' : -d + ' days ago'; }
+function saveEvents(){ dset('events', EVENTS).catch(storeError); }
+function sortedEvents(){ return EVENTS.list.slice().sort((a, b) => (a.date + (a.time || '99')).localeCompare(b.date + (b.time || '99'))); }
+function nextEvent(nbId){ return sortedEvents().find(e => e.nb === nbId && !e.done && dayDiff(e.date) >= 0 && dayDiff(e.date) <= 14); }
+function upcomingCount(){ return EVENTS.list.filter(e => !e.done && dayDiff(e.date) >= 0 && dayDiff(e.date) <= 7).length; }
+function afterEventChange(){ if (NB) updateHead(); else renderLib(); }
+function openEvent(ev, defaults){
+  defaults = defaults || {};
+  const title = textInput(ev ? ev.title : '', 'e.g. Maths test, chapter 4');
+  let type = ev ? ev.type : (defaults.type || 'test');
+  const seg = document.createElement('div'); seg.className = 'seg';
+  const drawSeg = () => { seg.textContent = ''; for (const [k, t] of Object.entries(EV_TYPES)){ const b = document.createElement('button'); b.textContent = t.n; b.className = type === k ? 'on' : ''; b.onclick = () => { type = k; drawSeg(); }; seg.append(b); } };
+  drawSeg();
+  const date = document.createElement('input'); date.type = 'date'; date.value = ev ? ev.date : (defaults.date || calSel || todayStr());
+  const time = document.createElement('input'); time.type = 'time'; time.value = ev && ev.time || '';
+  const nb = document.createElement('select');
+  const o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'No notebook'; nb.append(o0);
+  for (const n of IDX.notebooks.slice().sort((a, b) => a.title.localeCompare(b.title))){ const o = document.createElement('option'); o.value = n.id; o.textContent = n.title; nb.append(o); }
+  nb.value = ev ? (ev.nb || '') : (defaults.nb || '');
+  const notes = document.createElement('textarea'); notes.value = ev && ev.notes || ''; notes.placeholder = 'Topics, pages to learn, what to bring…'; notes.style.minHeight = '80px';
+  const err = document.createElement('p'); err.className = 'err'; err.hidden = true;
+  const row = document.createElement('div'); row.className = 'two';
+  const dWrap = document.createElement('div'); dWrap.append(...field('Date', date));
+  const tWrap = document.createElement('div'); tWrap.append(...field('Time (optional)', time));
+  row.append(dWrap, tWrap);
+  const buttons = [];
+  if (ev) buttons.push({label: 'Delete', danger: true, action: () => { EVENTS.list = EVENTS.list.filter(x => x.id !== ev.id); saveEvents(); afterEventChange(); }});
+  buttons.push({label: 'Cancel'}, {label: 'Save', primary: true, action: () => {
+    const t = title.value.trim();
+    if (!t || !date.value){ err.textContent = !t ? 'Give it a title.' : 'Pick a date.'; err.hidden = false; return false; }
+    const data = {id: ev ? ev.id : uid(), title: t, type, date: date.value, time: time.value || '', nb: nb.value || null, notes: notes.value.trim(), done: ev ? !!ev.done : false};
+    if (ev) EVENTS.list = EVENTS.list.map(x => x.id === ev.id ? data : x); else EVENTS.list.push(data);
+    saveEvents();
+    calSel = data.date; const d = parseYmd(data.date); calMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+    afterEventChange();
+  }});
+  openModal(ev ? 'Edit entry' : 'Add to calendar', [...field('Title', title), ...field('Type', seg), row, ...field('Notebook', nb), ...field('Notes', notes), err], buttons);
+}
+function eventRow(e, showDate){
+  const row = document.createElement('div'); row.className = 'ev' + (e.done ? ' done' : ''); row.style.setProperty('--t', EV_TYPES[e.type].c);
+  const ck = document.createElement('button'); ck.className = 'ck'; ck.title = e.done ? 'Mark as not done' : 'Mark as done'; ck.textContent = e.done ? '✓' : '';
+  ck.onclick = ev => { ev.stopPropagation(); EVENTS.list = EVENTS.list.map(x => x.id === e.id ? {...x, done: !x.done} : x); saveEvents(); renderLib(); };
+  const body = document.createElement('div'); body.className = 'evb';
+  const t = document.createElement('b'); t.textContent = e.title;
+  const m = document.createElement('small');
+  m.textContent = EV_TYPES[e.type].n + (showDate ? ' · ' + parseYmd(e.date).toLocaleDateString(undefined, {weekday: 'short', day: 'numeric', month: 'short'}) + ' (' + relDay(e.date) + ')' : '') + (e.time ? ' · ' + e.time : '');
+  body.append(t, m);
+  if (e.notes){ const n = document.createElement('p'); n.textContent = e.notes; body.append(n); }
+  row.append(ck, body);
+  const nb = e.nb && IDX.notebooks.find(n => n.id === e.nb);
+  if (nb){ const ob = document.createElement('button'); ob.className = 'nbchip'; ob.style.setProperty('--c', COVERS[nb.cover] || COVERS.blue); ob.textContent = nb.title; ob.title = 'Open notebook'; ob.onclick = ev => { ev.stopPropagation(); openNotebook(nb.id); }; row.append(ob); }
+  row.onclick = () => openEvent(e);
+  return row;
+}
+function renderCalendar(){
+  const box = $('#cal'); box.hidden = false; box.textContent = '';
+  if (!calMonth){ const t = new Date(); calMonth = new Date(t.getFullYear(), t.getMonth(), 1); }
+  if (!calSel) calSel = todayStr();
+  const evs = sortedEvents(), byDay = {};
+  for (const e of evs) (byDay[e.date] = byDay[e.date] || []).push(e);
+  const mk = (label, fn, cls) => { const b = document.createElement('button'); b.className = cls || 'btn'; b.textContent = label; b.onclick = fn; return b; };
+  const card = document.createElement('section'); card.className = 'month';
+  const head = document.createElement('div'); head.className = 'mhead';
+  const mt = document.createElement('h3'); mt.textContent = calMonth.toLocaleDateString(undefined, {month: 'long', year: 'numeric'});
+  const nav = document.createElement('div'); nav.className = 'mnav';
+  nav.append(
+    mk('‹', () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); renderCalendar(); }, 'btn sq'),
+    mk('Today', () => { const t = new Date(); calMonth = new Date(t.getFullYear(), t.getMonth(), 1); calSel = todayStr(); renderCalendar(); }),
+    mk('›', () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); renderCalendar(); }, 'btn sq'),
+    mk('Add', () => openEvent(null, {date: calSel}), 'btn pri'));
+  head.append(mt, nav);
+  const grid = document.createElement('div'); grid.className = 'mgrid';
+  for (const w of ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']){ const h = document.createElement('div'); h.className = 'wd'; h.textContent = w; grid.append(h); }
+  const offset = (calMonth.getDay() + 6) % 7, today = todayStr();
+  for (let i = 0; i < 42; i++){
+    const d = new Date(calMonth.getFullYear(), calMonth.getMonth(), 1 - offset + i), ds = ymd(d);
+    const cell = document.createElement('button');
+    cell.className = 'day' + (d.getMonth() !== calMonth.getMonth() ? ' out' : '') + (ds === today ? ' today' : '') + (ds === calSel ? ' sel' : '');
+    const num = document.createElement('span'); num.className = 'num'; num.textContent = d.getDate(); cell.append(num);
+    const list = byDay[ds] || [];
+    list.slice(0, 2).forEach(e => { const c = document.createElement('span'); c.className = 'chip' + (e.done ? ' done' : ''); c.style.setProperty('--t', EV_TYPES[e.type].c); c.textContent = e.title; cell.append(c); });
+    if (list.length > 2){ const more = document.createElement('span'); more.className = 'more'; more.textContent = '+' + (list.length - 2); cell.append(more); }
+    cell.onclick = () => { calSel = ds; renderCalendar(); };
+    grid.append(cell);
+  }
+  card.append(head, grid);
+  const ag = document.createElement('section'); ag.className = 'agenda';
+  const h1 = document.createElement('h3'); h1.textContent = parseYmd(calSel).toLocaleDateString(undefined, {weekday: 'long', day: 'numeric', month: 'long'}); ag.append(h1);
+  const dayList = byDay[calSel] || [];
+  if (!dayList.length){ const p = document.createElement('p'); p.className = 'mut'; p.textContent = 'Nothing planned on this day.'; ag.append(p); }
+  dayList.forEach(e => ag.append(eventRow(e)));
+  const addB = mk('+ Add on this day', () => openEvent(null, {date: calSel})); ag.append(addB);
+  const h2 = document.createElement('h3'); h2.textContent = 'Coming up'; h2.style.marginTop = '28px'; ag.append(h2);
+  const up = evs.filter(e => !e.done && dayDiff(e.date) >= 0).slice(0, 12);
+  if (!up.length){ const p = document.createElement('p'); p.className = 'mut'; p.textContent = 'No tests or assignments coming up. Add one with the Add button, and link it to a notebook so it shows on the cover.'; ag.append(p); }
+  up.forEach(e => ag.append(eventRow(e, true)));
+  box.append(card, ag);
+}
+
+/* ---------- profiles ---------- */
+let PROFILES = {list: []}, LEGACY = false;
+const PCOLORS = ['#2f5fd0', '#d64545', '#2e9d62', '#ef8a2c', '#7f56d9', '#1f9aa3', '#e05a95', '#4a4f57'];
+const lsGet = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch(e){} };
+async function pinHash(pid, pin){
+  const str = 'penly:' + pid + ':' + pin;
+  try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  catch(e){ let h = 5381; for (const ch of str) h = ((h << 5) + h + ch.charCodeAt(0)) | 0; return 'x' + h; }
+}
+function saveProfiles(){ return dset('!profiles', PROFILES).catch(storeError); }
+function curProfile(){ return PROFILES.list.find(p => p.id === PID); }
+function avatar(p, size){
+  const i = document.createElement('i'); i.className = 'av'; i.style.background = p.color; i.textContent = (p.name.trim()[0] || '?').toUpperCase();
+  if (size){ i.style.width = i.style.height = size + 'px'; i.style.fontSize = Math.round(size * .45) + 'px'; }
+  return i;
+}
+function showWho(){
+  $('#lib').hidden = true; $('#ed').hidden = true; $('#who').hidden = false;
+  const list = $('#whoList'); list.textContent = '';
+  $('#whoTitle').textContent = LEGACY ? 'Penly now has profiles. Create yours to keep your notebooks.' : PROFILES.list.length ? 'Who\'s writing?' : 'Welcome! Create your profile to start.';
+  for (const p of PROFILES.list){
+    const b = document.createElement('button'); b.className = 'pcard';
+    const n = document.createElement('span'); n.textContent = p.name;
+    b.append(avatar(p, 88), n);
+    if (p.pin){ const l = document.createElement('small'); l.textContent = 'PIN'; b.append(l); }
+    b.onclick = () => tryEnter(p);
+    list.append(b);
+  }
+  const add = document.createElement('button'); add.className = 'pcard add';
+  const plus = document.createElement('i'); plus.className = 'av'; plus.textContent = '+'; plus.style.width = plus.style.height = '88px'; plus.style.fontSize = '40px';
+  const t = document.createElement('span'); t.textContent = 'New profile'; add.append(plus, t);
+  add.onclick = () => profileDialog(null);
+  list.append(add);
+}
+function tryEnter(p){
+  if (!p.pin) return enterProfile(p);
+  const i = document.createElement('input'); i.type = 'password'; i.inputMode = 'numeric'; i.maxLength = 8; i.autocomplete = 'off'; i.className = 'pin';
+  const err = document.createElement('p'); err.className = 'err'; err.hidden = true;
+  const go = async () => {
+    if ((await pinHash(p.id, i.value)) === p.pin){ closeModal(); enterProfile(p); return; }
+    err.textContent = 'Wrong PIN. Try again.'; err.hidden = false; i.value = ''; i.focus();
+  };
+  i.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); go(); } });
+  openModal('Hi ' + p.name + '!', [...field('Enter your PIN', i), err], [{label: 'Cancel'}, {label: 'Open', primary: true, action: async () => { await go(); return false; }}]);
+  setTimeout(() => i.focus(), 60);
+}
+function profileDialog(p){
+  const name = textInput(p ? p.name : '', 'Your name');
+  let color = p ? p.color : PCOLORS[PROFILES.list.length % PCOLORS.length];
+  const covs = document.createElement('div'); covs.className = 'covs';
+  const drawC = () => { covs.textContent = ''; for (const c of PCOLORS){ const b = document.createElement('button'); b.style.background = c; b.className = color === c ? 'on' : ''; b.onclick = () => { color = c; drawC(); }; covs.append(b); } };
+  drawC();
+  const pin = document.createElement('input'); pin.type = 'password'; pin.inputMode = 'numeric'; pin.maxLength = 8; pin.autocomplete = 'new-password'; pin.className = 'pin';
+  pin.placeholder = p && p.pin ? 'Empty keeps your PIN' : 'Optional';
+  let removePin = false;
+  const nodes = [...field('Name', name), ...field('Color', covs), ...field(p && p.pin ? 'New PIN' : 'PIN (optional, 4–8 digits)', pin)];
+  if (p && p.pin){ const lab = document.createElement('label'); lab.className = 'chk'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.onchange = () => { removePin = cb.checked; }; lab.append(cb, document.createTextNode('Remove my PIN')); nodes.push(lab); }
+  const note = document.createElement('p'); note.className = 'mut small'; note.textContent = 'A PIN stops others on this iPad from opening your notebooks by accident. It is a lock for friends and family, not strong security.'; nodes.push(note);
+  const err = document.createElement('p'); err.className = 'err'; err.hidden = true; nodes.push(err);
+  openModal(p ? 'Edit profile' : 'New profile', nodes, [{label: 'Cancel'}, {label: p ? 'Save' : 'Create', primary: true, action: async () => {
+    const n = name.value.trim(), pv = pin.value.trim();
+    if (!n){ err.textContent = 'Type a name.'; err.hidden = false; return false; }
+    if (pv && !/^\d{4,8}$/.test(pv)){ err.textContent = 'The PIN must be 4 to 8 digits.'; err.hidden = false; return false; }
+    if (p){
+      p.name = n; p.color = color;
+      if (removePin) p.pin = null; else if (pv) p.pin = await pinHash(p.id, pv);
+      await saveProfiles(); updateWhoBtn();
+    } else {
+      const np = {id: uid(), name: n, color, pin: null, created: Date.now()};
+      if (pv) np.pin = await pinHash(np.id, pv);
+      PROFILES.list.push(np); await saveProfiles();
+      if (LEGACY){ await migrateLegacy(np.id); LEGACY = false; }
+      enterProfile(np);
+    }
+  }}]);
+}
+// notebooks made before profiles existed move into the first profile
+async function migrateLegacy(pid){
+  if (S.mode !== 'idb') return;
+  for (const k of await allKeys('docs')){
+    if (k === 'profiles' || String(k).includes(':')) continue;
+    const v = await tx('docs', 'readonly', st => st.get(k));
+    await tx('docs', 'readwrite', st => st.put(v, pid + ':' + k));
+    await tx('docs', 'readwrite', st => st.delete(k));
+  }
+}
+async function enterProfile(p){
+  PID = p.id; lsSet('penly:last', p.id);
+  IDX = null; idxReady = false; EVENTS = {list: []}; curFolder = 'all'; calSel = null; calMonth = null;
+  for (const o of [txCache, contents, hist, pdfDocs]) for (const k of Object.keys(o)) delete o[k];
+  $('#q').value = '';
+  $('#who').hidden = true; $('#ed').hidden = true; $('#lib').hidden = false;
+  $('#loading').hidden = false; $('#loading').textContent = 'Loading your notebooks…'; $('#lbody').hidden = true;
+  updateWhoBtn();
+  try {
+    const d = await dget('index'); IDX = d && d.notebooks ? d : {v: 1, folders: [], notebooks: []};
+    const ev = await dget('events'); EVENTS = ev && ev.list ? ev : {list: []};
+  } catch(e){ $('#loading').textContent = 'Penly could not open its storage. Close it completely and open it again.'; return; }
+  idxReady = true;
+  $('#loading').hidden = true; $('#lbody').hidden = false;
+  renderLib(); updateStoreNote();
+}
+function updateWhoBtn(){
+  const p = curProfile(), b = $('#bWho'); b.textContent = '';
+  if (!p){ b.hidden = true; return; }
+  const s = document.createElement('span'); s.textContent = p.name;
+  b.append(avatar(p, 32), s); b.hidden = false;
+}
+async function deleteProfile(p){
+  const pre = p.id + ':';
+  for (const k of await allKeys('docs')) if (String(k).startsWith(pre)) await rawDel(k);
+  PROFILES.list = PROFILES.list.filter(x => x.id !== p.id); await saveProfiles();
+  PID = null; IDX = null; idxReady = false; lsSet('penly:last', '');
+  showWho(); toast('Profile deleted');
+}
+$('#bWho').onclick = e => {
+  const p = curProfile(); if (!p) return;
+  showMenu(e.currentTarget, [
+    {label: 'Switch profile', action: showWho},
+    {label: 'Edit profile', action: () => profileDialog(p)},
+    {sep: true},
+    {label: 'Delete profile…', danger: true, action: () => confirmBox('Delete ' + p.name + '\'s profile?', 'All of ' + p.name + '\'s notebooks and calendar entries on this iPad will be deleted. Save a backup first if you want to keep them.', 'Delete profile', () => deleteProfile(p))}
+  ]);
+};
+
 /* ---------- start ---------- */
 (async () => {
   await initStore();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-  let timer = setTimeout(() => { if (!idxReady) $('#loading').textContent = 'Penly is having trouble opening its storage. Try closing and reopening it.'; }, 10000);
-  for (let attempt = 0; ; attempt++){
-    try {
-      const d = await dget('index');
-      IDX = d && d.notebooks ? d : {v: 1, folders: [], notebooks: []};
-      idxReady = true; break;
-    } catch(e){ await new Promise(r => setTimeout(r, Math.min(15000, 2000 * (attempt + 1)))); }
+  try { const d = await dget('!profiles'); if (d && Array.isArray(d.list)) PROFILES = d; } catch(e){}
+  if (!PROFILES.list.length){
+    try { LEGACY = S.mode === 'idb' && (await allKeys('docs')).includes('index'); } catch(e){}
+    showWho(); return;
   }
-  clearTimeout(timer);
-  $('#loading').hidden = true; $('#lbody').hidden = false;
-  renderLib(); updateStoreNote();
+  const last = PROFILES.list.find(p => p.id === lsGet('penly:last'));
+  if (last && !last.pin) enterProfile(last); else showWho();
 })();
 }
 </script>
