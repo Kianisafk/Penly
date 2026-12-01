@@ -1,14 +1,15 @@
 // Penly offline helper: keeps a copy of the app so it opens without internet.
-const CACHE = 'penly-v2';
-const CORE = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png',
-  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+const CACHE = 'penly-v4';
+const LOCAL = ['./', './index.html', './styles.css', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png',
+  './js/main.js', './js/app.js', './js/util.js', './js/store.js', './js/ink.js', './js/data.js', './js/editor.js', './js/ui.js', './js/vendor/preact-htm.js'];
+const CDN = ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => {
-    const req = new Request(u, {mode: u.startsWith('http') ? 'no-cors' : 'same-origin'});
-    return fetch(req).then(r => c.put(req, r)).catch(() => {});
-  }))));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all([
+    ...LOCAL.map(u => fetch(u, {cache: 'reload'}).then(r => r.ok && c.put(u, r)).catch(() => {})),
+    ...CDN.map(u => { const req = new Request(u, {mode: 'no-cors'}); return fetch(req).then(r => c.put(req, r)).catch(() => {}); })
+  ])));
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
