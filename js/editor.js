@@ -146,6 +146,11 @@ export function attach(el){
   stage.addEventListener('pointercancel', onEnd);
   stage.addEventListener('wheel', onWheel, {passive: false});
   stage.addEventListener('contextmenu', e => e.preventDefault());
+  // iPad Scribble / text selection otherwise swallow Pencil events mid-stroke, leaving dotted lines.
+  // Only on the page canvas, so taps on the floating buttons and text boxes still work.
+  const noTouchDefault = e => { if (e.target.tagName === 'CANVAS' && e.cancelable) e.preventDefault(); };
+  stage.addEventListener('touchstart', noTouchDefault, {passive: false});
+  stage.addEventListener('touchmove', noTouchDefault, {passive: false});
   ro = new ResizeObserver(sizeCanvases); ro.observe(stage);
   const w = attachWait; attachWait = []; w.forEach(f => f());
 }
@@ -356,6 +361,9 @@ function onMove(e){
       pred = pe.length ? pe.slice(0, 2).map(ev => toPage(...rel(ev))) : null;
     }
     requestRender();
+  } else if (!act && e.pointerType === 'pen' && e.buttons && (tool === 'pen' || tool === 'hl') && curC()){
+    // Safari cancelled the stroke but the Pencil is still down: carry on drawing instead of losing ink
+    beginAction(e);
   } else if (tool === 'eraser' && e.pointerType !== 'touch' && eraserAt){ eraserAt = null; requestRender(); }
 }
 function onEnd(e){

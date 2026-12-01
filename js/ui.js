@@ -175,7 +175,7 @@ const Avatar = ({p, size}) => html`<i class="av" style=${{background: p.color, w
 function Who(){
   const list = app.profiles.list;
   return html`<div id="who"><div class="whoin">
-    <div class="whobrand"><h1>Penly</h1><p class="by">made by Kianimon</p></div>
+    <div class="whobrand"><h1><span class="logo">Penly</span></h1><p class="by">made by Kianimon</p></div>
     <h2 id="whoTitle">${app.legacy ? 'Penly now has profiles. Create yours to keep your notebooks.' : list.length ? 'Who\'s writing?' : 'Welcome! Create your profile to start.'}</h2>
     <div class="wholist">
       ${list.map(p => html`<button class="pcard" key=${p.id} onClick=${() => tryEnter(p)}><${Avatar} p=${p} size=${88}/><span>${p.name}</span>${p.pin && html`<small>PIN</small>`}</button>`)}
@@ -281,7 +281,7 @@ function Library(){
   return html`<div id="lib" class=${app.dragging ? 'drop' : ''}>
     <header class="lhead">
       <div>
-        <h1>Penly<span class="by">made by Kianimon</span></h1>
+        <h1><span class="logo">Penly</span><span class="by">made by Kianimon</span></h1>
         <p class="mut" style=${bi.warn ? 'color:var(--danger)' : ''}>${bi.text}</p>
       </div>
       <div class="lact">
