@@ -166,6 +166,16 @@ input.pin{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line
 .fsb{min-width:40px;height:44px;border-radius:10px;font-weight:800;flex:none}
 .fsb.on{background:var(--accbg);color:var(--acc)}
 #typer{position:absolute;z-index:2;margin:0;border:0;outline:1.5px dashed var(--acc);border-radius:2px;background:transparent;resize:none;overflow:hidden;font-family:Figtree,system-ui,sans-serif;font-weight:500;line-height:1.3;white-space:pre-wrap;overflow-wrap:break-word;box-sizing:border-box}
+#fbar{position:absolute;z-index:3;display:flex;align-items:center;gap:4px;padding:5px;max-width:calc(100% - 16px);overflow-x:auto;scrollbar-width:none;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 22px rgba(0,0,0,.18);-webkit-user-select:none;user-select:none;touch-action:pan-x}
+#fbar::-webkit-scrollbar{display:none}
+#fbar button{flex:none;min-width:40px;height:40px;padding:0 9px;border-radius:9px;font-size:18px;font-weight:600;font-family:Figtree,system-ui,sans-serif;white-space:nowrap}
+#fbar button:hover{background:var(--panel)}
+#fbar .mseg{display:flex;background:var(--panel);border-radius:10px;padding:2px;flex:none}
+#fbar .mseg button{height:36px;font-size:15px}
+#fbar .mseg button.on{background:var(--bg);color:var(--acc);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+#fbar button[aria-pressed=true]{background:var(--accbg);color:var(--acc)}
+#fbar .fx{font-size:15px;color:var(--acc)}
+#fbar .sep{flex:none;width:1px;height:26px;background:var(--line);margin:0 3px}
 /* calendar */
 #cal{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
 @media(max-width:900px){#cal{grid-template-columns:minmax(0,1fr)}}
@@ -688,7 +698,7 @@ let NB = null, NBD = null, pi = 0;
 const contents = {}, loadingP = {}, hist = {};
 let cam = {x: 0, y: 0, s: 1}, minS = .1, maxS = 8, lastW = 0;
 let tool = 'pen', shapes = false, finger = false;
-const TS = {pen: {c: PEN_COLORS[0], z: 1, k: 'g'}, hl: {c: HL_COLORS[0], z: 1}, eraser: {z: 1}, type: {c: PEN_COLORS[0], fs: 18}};
+const TS = {pen: {c: PEN_COLORS[0], z: 1, k: 'g'}, hl: {c: HL_COLORS[0], z: 1}, eraser: {z: 1}, type: {c: PEN_COLORS[0], fs: 18, m: 't'}};
 try { const pref = JSON.parse(localStorage.getItem('penly:prefs') || 'null'); if (pref){ Object.assign(TS.pen, pref.pen); Object.assign(TS.hl, pref.hl); if (pref.type) Object.assign(TS.type, pref.type); finger = !!pref.finger; } } catch(e){}
 function savePrefs(){ try { localStorage.setItem('penly:prefs', JSON.stringify({pen: TS.pen, hl: TS.hl, type: TS.type, finger})); } catch(e){} }
 const curPg = () => NBD && NBD.pages[pi];
@@ -1099,13 +1109,15 @@ const typer = document.createElement('textarea');
 typer.id = 'typer'; typer.hidden = true; typer.setAttribute('autocapitalize', 'sentences'); typer.setAttribute('aria-label', 'Text');
 stage.append(typer);
 typer.addEventListener('pointerdown', e => e.stopPropagation());
-typer.addEventListener('input', () => { const e = typingEl(); if (!e) return; e.text = typer.value; fitText(e); placeTyper(); });
+typer.addEventListener('input', ev => { const e = typingEl(); if (!e) return; formulaInput(ev, e); syncTyper(); });
+typer.addEventListener('pointerup', () => { if (script && script.auto){ script = null; drawFbar(); } });
 typer.addEventListener('keydown', e => { if (e.key === 'Escape'){ e.preventDefault(); commitTyping(); } });
-typer.addEventListener('blur', () => setTimeout(() => { if (typing && document.activeElement !== typer) commitTyping(); }, 150));
+typer.addEventListener('blur', () => setTimeout(() => { if (typing && document.activeElement !== typer && performance.now() - fbarTouch > 700) commitTyping(); }, 150));
 function typingEl(){ const c = curC(); return typing && c ? c.elements.find(q => q.id === typing.id) : null; }
 function placeTyper(){
   const e = typingEl(); if (!e){ typer.hidden = true; return; }
   const s = cam.s;
+  placeFbar(e);
   Object.assign(typer.style, {left: cam.x + e.x * s + 'px', top: cam.y + e.y * s + 'px', width: e.w * s + 'px', height: Math.max(e.h, e.fs * 1.3 + 12) * s + 'px', padding: 6 * s + 'px', fontSize: e.fs * s + 'px', color: inkColor(e.c || '#1b1b1f', curPg().paper)});
 }
 function startTyping(id, snap){
@@ -1116,7 +1128,8 @@ function startTyping(id, snap){
   const e = c.elements.find(q => q.id === id); if (!e) return;
   typing = {id, snap: before, orig: e.text};
   selEl = null; sel = null;
-  typer.value = e.text; typer.hidden = false; placeTyper();
+  script = null; setTyperMode(e.m || 't');
+  typer.value = e.text; typer.hidden = false; drawFbar(); placeTyper();
   typer.focus();
   try { typer.setSelectionRange(typer.value.length, typer.value.length); } catch(_){}
   requestRender(true);
@@ -1124,7 +1137,7 @@ function startTyping(id, snap){
 function newTextAt(x, y){
   const pg = curPg(), c = curC(), snap = snapshot(), fs = TS.type.fs;
   const w = Math.max(140, Math.min(440, pg.w - x - 16));
-  const e = {id: uid(), type: 'text', text: '', fs, c: TS.type.c, w, h: 0,
+  const e = {id: uid(), type: 'text', text: '', fs, c: TS.type.c, m: TS.type.m || 't', w, h: 0,
     x: Math.max(4, Math.min(pg.w - w - 4, x - 6)), y: Math.max(4, Math.min(pg.h - fs * 1.3 - 16, y - fs * .65 - 6))};
   fitText(e);
   c.elements = c.elements.concat([e]);
@@ -1132,13 +1145,118 @@ function newTextAt(x, y){
 }
 function commitTyping(){
   const t = typing; if (!t) return; typing = null;
-  typer.hidden = true; if (document.activeElement === typer) typer.blur();
+  typer.hidden = true; fbar.hidden = true; script = null; if (document.activeElement === typer) typer.blur();
   const c = curC(); if (!c) return;
   const e = c.elements.find(q => q.id === t.id); if (!e) return;
   const text = typer.value.replace(/\s+$/, '');
   if (!text.trim()){ c.elements = c.elements.filter(q => q.id !== t.id); if (t.orig) commitHistory(t.snap); }
   else { e.text = text; fitText(e); if (text !== t.orig) commitHistory(t.snap); }
   requestRender(true);
+}
+
+/* ---------- math + chemistry typing ---------- */
+const SUP = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','+':'⁺','-':'⁻','−':'⁻','=':'⁼','(':'⁽',')':'⁾','a':'ᵃ','b':'ᵇ','c':'ᶜ','d':'ᵈ','e':'ᵉ','f':'ᶠ','g':'ᵍ','h':'ʰ','i':'ⁱ','j':'ʲ','k':'ᵏ','l':'ˡ','m':'ᵐ','n':'ⁿ','o':'ᵒ','p':'ᵖ','r':'ʳ','s':'ˢ','t':'ᵗ','u':'ᵘ','v':'ᵛ','w':'ʷ','x':'ˣ','y':'ʸ','z':'ᶻ'};
+const SUB = {'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','+':'₊','-':'₋','−':'₋','=':'₌','(':'₍',')':'₎','a':'ₐ','e':'ₑ','h':'ₕ','i':'ᵢ','j':'ⱼ','k':'ₖ','l':'ₗ','m':'ₘ','n':'ₙ','o':'ₒ','p':'ₚ','r':'ᵣ','s':'ₛ','t':'ₜ','u':'ᵤ','v':'ᵥ','x':'ₓ'};
+const toScript = (str, map) => [...str].map(c => map[c] || map[c.toLowerCase()] || c).join('');
+const PAIRS = {'->': '→', '<-': '←', '=>': '⇒', '<=': '≤', '>=': '≥', '!=': '≠', '+-': '±', '~=': '≈', '*': '·'};
+const MATH_KEYS = ['√', 'π', '·', '×', '÷', '±', '≠', '≈', '≤', '≥', '∞', '°', '→', '⇒', '⇔', '∈', 'ℝ', 'ℕ', 'ℤ', '∠', '⊥', '∥', '△', 'Σ', '∫', 'Δ', 'α', 'β', 'γ', 'δ', 'θ', 'λ', 'μ', 'σ', 'φ', 'ω', '½', '⅓', '¼', '¾'];
+const CHEM_KEYS = ['→', '⇌', '←', '↑', '↓', 'Δ', '⁺', '⁻', '²⁺', '³⁺', '²⁻', '³⁻', 'e⁻', '(s)', '(l)', '(g)', '(aq)', '·', '°C', 'δ⁺', 'δ⁻', 'ΔH', '⇄'];
+const MODE_TIPS = {t: '', m: 'Math: x^2 → x², x_1 → x₁, <= → ≤, -> → →', c: 'Chemistry: H2O → H₂O, Fe^3+ → Fe³⁺, -> → →, <=> → ⇌'};
+let script = null, fbarTouch = 0;
+const fbar = document.createElement('div'); fbar.id = 'fbar'; fbar.hidden = true;
+stage.append(fbar);
+fbar.addEventListener('pointerdown', e => { fbarTouch = performance.now(); e.stopPropagation(); if (e.target.closest('button')) e.preventDefault(); });
+fbar.addEventListener('mousedown', e => e.preventDefault());
+function syncTyper(){ const e = typingEl(); if (!e) return; e.text = typer.value; fitText(e); placeTyper(); }
+function setTyperMode(m){
+  const f = m !== 't';
+  typer.setAttribute('autocapitalize', f ? 'off' : 'sentences');
+  typer.setAttribute('autocorrect', f ? 'off' : 'on');
+  typer.spellcheck = !f;
+}
+// shortcuts while typing: x^2, x_1, H2O, Fe^3+, ->, <=>
+function formulaInput(ev, el){
+  const mode = el.m || 't';
+  if (ev.inputType !== 'insertText' || !ev.data || ev.data.length !== 1){ if (script && script.auto){ script = null; drawFbar(); } return; }
+  const ch = ev.data, pos = typer.selectionStart, v = typer.value;
+  if (v[pos - 1] !== ch) return;
+  const prev = v[pos - 2] || '';
+  const put = (str, back) => typer.setRangeText(str, pos - back, pos, 'end');
+  if (script){
+    const map = script.k === 'sup' ? SUP : SUB;
+    let ok = !!(map[ch] || map[ch.toLowerCase()]), end = false;
+    if (script.auto){
+      if (/\s/.test(ch)) ok = false;
+      else if ('+-−'.includes(ch)){ if (mode === 'c' && script.k === 'sup') end = true; else if (script.n > 0) ok = false; }
+      else if (mode === 'c' && !/[0-9]/.test(ch) && script.k === 'sup') ok = false;
+    }
+    if (ok){ put(toScript(ch, map), 1); script.n++; if (end){ script = null; drawFbar(); } return; }
+    if (script.auto){ script = null; drawFbar(); }
+    else return;
+  }
+  if (mode === 't') return;
+  if (ch === '^' || ch === '_'){ put('', 1); script = {k: ch === '^' ? 'sup' : 'sub', auto: true, n: 0}; drawFbar(); return; }
+  const two = prev + ch;
+  if (two === '←>' || two === '≤>'){ put(mode === 'c' ? '⇌' : '⇔', 2); return; }
+  if (PAIRS[two]){ put(PAIRS[two], 2); return; }
+  if (ch === '*'){ put('·', 1); return; }
+  if (mode === 'c' && /[0-9]/.test(ch) && /[A-Za-z)\]₀-₉]/.test(prev)) put(SUB[ch], 1);
+}
+// clean up a whole box that was typed without shortcuts
+function tidyFormula(str, mode){
+  str = str.replace(/<=>|<->/g, mode === 'c' ? '⇌' : '⇔');
+  for (const [a, b] of Object.entries(PAIRS)) if (a !== '*') str = str.split(a).join(b);
+  if (mode === 'c'){
+    str = str.replace(/\^(\d*[+\-−]?)/g, (m, g) => toScript(g, SUP));
+    str = str.replace(/([A-Za-z)\]])(\d+)/g, (m, a, d) => a + toScript(d, SUB));
+  } else {
+    str = str.replace(/\^\(([^)]*)\)|\^(-?[0-9a-z]+)/gi, (m, a, b) => toScript(a != null ? a : b, SUP));
+    str = str.replace(/_\(([^)]*)\)|_([0-9a-z]+)/gi, (m, a, b) => toScript(a != null ? a : b, SUB));
+    str = str.replace(/sqrt/g, '√').replace(/\bpi\b/g, 'π').replace(/\*/g, '·');
+  }
+  return str;
+}
+function fbarInsert(str){
+  const a = typer.selectionStart, b = typer.selectionEnd;
+  typer.setRangeText(str, a, b, 'end'); syncTyper();
+}
+function drawFbar(){
+  const el = typingEl(); if (!el){ fbar.hidden = true; return; }
+  const mode = el.m || 't';
+  fbar.textContent = '';
+  const mk = (label, fn, title, cls) => { const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.textContent = label; if (title) b.title = title; if (cls) b.className = cls;
+    b.onclick = () => { fn(b); try { typer.focus({preventScroll: true}); } catch(_){ typer.focus(); } }; return b; };
+  const sep = () => { const d = document.createElement('span'); d.className = 'sep'; fbar.append(d); };
+  const seg = document.createElement('div'); seg.className = 'mseg';
+  for (const [m, lab, tip] of [['t', 'Text', 'Normal text'], ['m', 'x² Math', MODE_TIPS.m], ['c', 'H₂O Chem', MODE_TIPS.c]]){
+    seg.append(mk(lab, () => { el.m = m; TS.type.m = m; savePrefs(); script = null; setTyperMode(m); drawFbar(); placeTyper(); }, tip, mode === m ? 'on' : ''));
+  }
+  fbar.append(seg);
+  if (mode !== 't'){
+    sep();
+    for (const [k, lab, tip] of [['sup', 'x²', 'Superscript (or type ^)'], ['sub', 'x₂', 'Subscript (or type _)']]){
+      const b = mk(lab, () => {
+        const a = typer.selectionStart, z = typer.selectionEnd;
+        if (z > a){ typer.setRangeText(toScript(typer.value.slice(a, z), k === 'sup' ? SUP : SUB), a, z, 'end'); syncTyper(); return; }
+        script = script && script.k === k ? null : {k, auto: false, n: 0}; drawFbar();
+      }, tip);
+      b.setAttribute('aria-pressed', String(!!(script && script.k === k)));
+      fbar.append(b);
+    }
+    sep();
+    for (const sym of mode === 'c' ? CHEM_KEYS : MATH_KEYS) fbar.append(mk(sym, () => fbarInsert(mode === 'c' && sym[0] === '(' ? ' ' + sym : sym)));
+    sep();
+    fbar.append(mk('✨ Tidy up', () => { const t = tidyFormula(typer.value, mode); if (t !== typer.value){ typer.value = t; syncTyper(); toast(mode === 'c' ? 'Formulas formatted' : 'Math formatted'); } }, mode === 'c' ? 'Turn H2O into H₂O, -> into → and so on for the whole box' : 'Turn x^2 into x², sqrt into √ and so on for the whole box', 'fx'));
+  }
+  fbar.hidden = false;
+}
+function placeFbar(e){
+  if (fbar.hidden) return;
+  const s = cam.s, W = stage.clientWidth, bw = Math.min(fbar.scrollWidth + 2, W - 16), bh = fbar.offsetHeight || 52;
+  const top = cam.y + e.y * s, bottom = top + Math.max(e.h, e.fs * 1.3 + 12) * s;
+  let y = top - bh - 10; if (y < 8) y = Math.min(bottom + 10, stage.clientHeight - bh - 8);
+  const x = Math.max(8, Math.min(W - bw - 8, cam.x + e.x * s));
+  fbar.style.left = x + 'px'; fbar.style.top = Math.max(8, y) + 'px';
 }
 
 /* ---------- tool bar ---------- */
