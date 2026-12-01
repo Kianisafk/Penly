@@ -6,9 +6,9 @@
    LAYOUT library: folder list left, cover grid right (chips row on phones); editor: two slim bars over a full-bleed page */
 
 /* ---------- tokens (light, then dark) ---------- */
-:root{color-scheme:light;--bg:#fbfcfe;--ink:#1a2340;--mut:#5d6680;--line:#dfe3ec;--panel:#f0f3f8;--acc:#2b4bff;--accbg:#e3e8ff;--hl:#ffe44d;--desk:#e4e8ef;--dot:#c9d0dd;--danger:#c8312f;--warnbg:#fff7d1;--shadow:rgba(26,35,64,.2);--glass:rgba(251,252,254,.84);--disp:'Bricolage Grotesque',Figtree,system-ui,sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#12151d;--ink:#e9ecf5;--mut:#98a0b5;--line:#2a303d;--panel:#1a1f2a;--acc:#8ea2ff;--accbg:#232c4a;--hl:#f2d43d;--desk:#0b0d12;--dot:#232a37;--danger:#ff7b7b;--warnbg:#2e2a14;--shadow:rgba(0,0,0,.55);--glass:rgba(18,21,29,.84)}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#12151d;--ink:#e9ecf5;--mut:#98a0b5;--line:#2a303d;--panel:#1a1f2a;--acc:#8ea2ff;--accbg:#232c4a;--hl:#f2d43d;--desk:#0b0d12;--dot:#232a37;--danger:#ff7b7b;--warnbg:#2e2a14;--shadow:rgba(0,0,0,.55);--glass:rgba(18,21,29,.84)}
+:root{--ring:rgba(26,35,64,.45);color-scheme:light;--bg:#fbfcfe;--ink:#1a2340;--mut:#5d6680;--line:#dfe3ec;--panel:#f0f3f8;--acc:#2b4bff;--accbg:#e3e8ff;--hl:#ffe44d;--desk:#e4e8ef;--dot:#c9d0dd;--danger:#c8312f;--warnbg:#fff7d1;--shadow:rgba(26,35,64,.2);--glass:rgba(251,252,254,.84);--disp:'Bricolage Grotesque',Figtree,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#12151d;--ink:#e9ecf5;--mut:#98a0b5;--line:#2a303d;--panel:#1a1f2a;--acc:#8ea2ff;--accbg:#232c4a;--hl:#f2d43d;--desk:#0b0d12;--dot:#232a37;--danger:#ff7b7b;--warnbg:#2e2a14;--shadow:rgba(0,0,0,.55);--glass:rgba(18,21,29,.84);--ring:rgba(233,236,245,.55)}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#12151d;--ink:#e9ecf5;--mut:#98a0b5;--line:#2a303d;--panel:#1a1f2a;--acc:#8ea2ff;--accbg:#232c4a;--hl:#f2d43d;--desk:#0b0d12;--dot:#232a37;--danger:#ff7b7b;--warnbg:#2e2a14;--shadow:rgba(0,0,0,.55);--glass:rgba(18,21,29,.84);--ring:rgba(233,236,245,.55)}
 
 /* the signature: a slanted highlighter swipe marks whatever is selected */
 .fi.on,.ib[aria-pressed=true],.seg button.on,.szb.on,.fsb.on,#fbar .mseg button.on,#fbar button[aria-pressed=true]{background:linear-gradient(100deg,transparent 3px,var(--hl) 3px,var(--hl) calc(100% - 3px),transparent calc(100% - 3px))!important;color:#1a2340!important;box-shadow:none!important}
@@ -18,7 +18,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body,#root{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body,Figtree),system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
 img{max-width:100%}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 button:disabled{cursor:default}
@@ -126,11 +126,12 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
 .back:hover{background:var(--panel)}
 .back svg{width:22px;height:22px;stroke-width:2.2}
 .sep{width:1px;height:28px;background:var(--line);margin:0 6px;flex:none}
-.sw{width:30px;height:30px;border-radius:50%;flex:none;margin:0 3px;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);transition:transform .12s}
+.sw{width:30px;height:30px;border-radius:50%;flex:none;margin:0 3px;border:2px solid transparent;box-shadow:0 0 0 1.5px var(--ring);transition:transform .12s}
 .sw:hover{transform:scale(1.08)}
 .sw.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
 .szb{width:40px;height:44px;display:grid;place-items:center;border-radius:10px;flex:none}
-.szb i{display:block;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+/* outlined so a white dot on white paper (or yellow on the yellow highlight) stays visible */
+.szb i{display:block;border-radius:50%;box-shadow:0 0 0 1.5px var(--ring),0 0 0 2.5px var(--bg)}
 .szb.on{background:var(--accbg)}
 #cpick{width:30px;height:30px;padding:0;border:0;border-radius:50%;overflow:hidden;flex:none;margin:0 3px;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);cursor:pointer}
 #cpick::-webkit-color-swatch-wrapper{padding:0}#cpick::-webkit-color-swatch{border:0;border-radius:50%;opacity:0}
@@ -281,3 +282,31 @@ input.pin{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line
 .subf small{color:var(--mut);font-size:13px}
 .subf.add{border-style:dashed;color:var(--mut)}
 .subf.add::before{opacity:.35}
+
+/* ---------- collapsible folders, drag and drop ---------- */
+.firow{display:flex;align-items:center}
+.firow .fi{flex:1}
+.fold{flex:none;width:22px;height:36px;display:grid;place-items:center;color:var(--mut);font-size:13px;border-radius:6px}
+button.fold:hover{background:var(--panel);color:var(--ink)}
+.fh{display:flex;align-items:center;justify-content:space-between}
+.fhb{font-size:13px;font-weight:600;color:var(--acc);padding:2px 6px;border-radius:6px}
+.fhb:hover{background:var(--panel)}
+.nb[draggable=true]{-webkit-user-drag:element}
+.nb.dragging{opacity:.4}
+.dropok{outline:2px dashed var(--acc)!important;outline-offset:-2px;background:var(--accbg)!important}
+@media(max-width:700px){.firow{flex:none}.fold{display:none}}
+
+/* ---------- interface settings ---------- */
+.sgroup{font-family:var(--disp);font-size:18px;font-weight:700;margin:26px 0 0;padding-top:16px;border-top:1px solid var(--line)}
+.mbox h3+.sgroup{margin-top:0;padding-top:0;border-top:0}
+/* zoom scales the element after layout, so heights are divided back to still fit the screen */
+#lib,.bar,.mbox{zoom:var(--z,1)}
+#lib{height:calc(100% / var(--z,1))}
+.mbox{max-height:calc((100vh - 40px) / var(--z,1))}
+:root[data-details=off] .nbm small{display:none}
+:root[data-tb=bottom] #ed .edbody{order:2}
+:root[data-tb=bottom] #ed .bar2{order:3;border-bottom:0;border-top:1px solid var(--line);padding-top:6px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px)}
+:root[data-corners=sharp] :is(.btn,.ib,.seg,.seg button,#q,.fi,.subf,.ri,.trow,.month,.day,.ev,.banner,.tgroup,.kind,.mi,#menu,.mbox,#toast,.pcard,.fsb,.szb,.whob,.covs button,.mbox input,.mbox select,.mbox textarea,#abar,#fbar){border-radius:3px}
+:root[data-corners=round] :is(.btn,.ib,.seg,#q,.whob,#toast,.kind,.fsb,.szb){border-radius:999px}
+:root[data-corners=round] :is(.fi,.subf,.ri,.trow,.month,.ev,.banner,.tgroup,.mi,#menu,.pcard){border-radius:20px}
+:root[data-corners=round] .mbox{border-radius:28px}

@@ -259,36 +259,64 @@ function backupInfo(){
 
 /* ---------- library ---------- */
 /* ---------- app settings (saved on this device) ---------- */
-const UI_KEYS = ['theme', 'sort', 'hl', 'desk', 'cov'];
+/* ---------- app settings (saved on this device) ----------
+   Each option: [key, default, allowed values]. Unknown saved values fall back to the default. */
+const ACCENTS = {blue: '#2b4bff', purple: '#8a5cf6', green: '#1f9d6a', red: '#e0464a', orange: '#ee7a1a', teal: '#1597a5'};
+const UI_FONTS = {penly: ["'Bricolage Grotesque', Figtree, system-ui, sans-serif", 'Figtree, system-ui, sans-serif'],
+  classic: ['Georgia, "Times New Roman", serif', 'Georgia, "Times New Roman", serif'],
+  rounded: ['ui-rounded, "SF Pro Rounded", system-ui, sans-serif', 'ui-rounded, "SF Pro Rounded", system-ui, sans-serif'],
+  hand: ['Caveat, "Bradley Hand", cursive', 'Figtree, system-ui, sans-serif'],
+  system: ['system-ui, sans-serif', 'system-ui, sans-serif']};
+const DESKS = {grey: '', warm: '#e6dfd2', blue: '#d9e3f2', slate: '#3a3f4a', black: '#000000'};
+const UI_OPTS = [
+  ['theme', 'auto', ['auto', 'light', 'dark']], ['sort', 'modified', ['modified', 'title', 'created']],
+  ['hl', 'yellow', Object.keys(HIGHLIGHTS)], ['acc', 'blue', Object.keys(ACCENTS)], ['font', 'penly', Object.keys(UI_FONTS)],
+  ['corners', 'soft', ['sharp', 'soft', 'round']], ['zoom', '100', ['90', '100', '115', '130']],
+  ['desk', 'dots', ['dots', 'grid', 'lines', 'plain']], ['cov', 'm', ['s', 'm', 'l']], ['details', 'on', ['on', 'off']],
+  ['tb', 'top', ['top', 'bottom']], ['deskc', 'grey', Object.keys(DESKS)], ['collapsed', [], null]
+];
+export function loadUi(saved){
+  for (const [k, def, ok] of UI_OPTS) app[k] = ok ? (ok.includes(saved[k]) ? saved[k] : def) : (Array.isArray(saved[k]) ? saved[k] : def);
+  applyUi();
+}
+function saveUi(){ const o = {}; for (const [k] of UI_OPTS) o[k] = app[k]; lsSet('penly:ui', JSON.stringify(o)); }
 export function applyUi(){
-  const r = document.documentElement;
+  const r = document.documentElement, set = (k, v) => v ? r.style.setProperty(k, v) : r.style.removeProperty(k);
   if (app.theme === 'auto') delete r.dataset.theme; else r.dataset.theme = app.theme;
-  r.dataset.desk = app.desk;
-  if (HIGHLIGHTS[app.hl] && app.hl !== 'yellow') r.style.setProperty('--hl', HIGHLIGHTS[app.hl]); else r.style.removeProperty('--hl');
-  r.style.setProperty('--cov', {s: '118px', m: '150px', l: '196px'}[app.cov] || '150px');
+  Object.assign(r.dataset, {desk: app.desk, corners: app.corners, details: app.details, tb: app.tb});
+  set('--hl', app.hl !== 'yellow' && HIGHLIGHTS[app.hl]);
+  set('--acc', app.acc !== 'blue' && ACCENTS[app.acc]);
+  set('--disp', UI_FONTS[app.font][0]); set('--body', UI_FONTS[app.font][1]);
+  set('--desk', DESKS[app.deskc]);
+  set('--cov', {s: '118px', m: '150px', l: '196px'}[app.cov]);
+  set('--z', String(app.zoom / 100));
 }
-function setUi(k, v){
-  app[k] = v; applyUi();
-  const o = {}; for (const key of UI_KEYS) o[key] = app[key];
-  lsSet('penly:ui', JSON.stringify(o));
-  refresh();
-}
+function setUi(k, v){ app[k] = v; applyUi(); saveUi(); refresh(); }
 function Choice({k, opts}){
   return html`<div class="seg">${opts.map(([v, n]) => html`<button class=${app[k] === v ? 'on' : ''} onClick=${() => setUi(k, v)}>${n}</button>`)}</div>`;
 }
+const Dots = ({k, map}) => html`<div class="covs">${Object.entries(map).map(([v, c]) => html`<button style=${{background: c || '#e4e8ef'}} class=${app[k] === v ? 'on' : ''} title=${v} aria-label=${v} onClick=${() => setUi(k, v)}></button>`)}</div>`;
 function Settings(){
   const [used, setUsed] = useState(null);
   useEffect(() => { storageUse().then(setUsed); }, []);
-  return html`<${Dialog} title="Settings" wide buttons=${[{label: 'Done', primary: true}]}>
-    <${Field} label="Look"><${Choice} k="theme" opts=${[['auto', 'Match device'], ['light', 'Light'], ['dark', 'Dark']]}/><//>
-    <${Field} label="Highlighter colour (marks what's selected)"><div class="covs">${Object.entries(HIGHLIGHTS).map(([k, c]) => html`<button style=${{background: c}} class=${app.hl === k ? 'on' : ''} title=${k} aria-label=${k} onClick=${() => setUi('hl', k)}></button>`)}</div><//>
-    <${Field} label="Library background"><${Choice} k="desk" opts=${[['dots', 'Dots'], ['grid', 'Squares'], ['lines', 'Lines'], ['plain', 'Plain']]}/><//>
+  return html`<${Dialog} title="Settings" wide buttons=${[{label: 'Reset all', action: () => { lsSet('penly:ui', JSON.stringify({collapsed: app.collapsed})); loadUi({collapsed: app.collapsed}); refresh(); return false; }}, {label: 'Done', primary: true}]}>
+    <h4 class="sgroup">Look</h4>
+    <${Field} label="Light or dark"><${Choice} k="theme" opts=${[['auto', 'Match device'], ['light', 'Light'], ['dark', 'Dark']]}/><//>
+    <${Field} label="Highlighter colour (marks what's selected)"><${Dots} k="hl" map=${HIGHLIGHTS}/><//>
+    <${Field} label="Accent colour (links and focus)"><${Dots} k="acc" map=${ACCENTS}/><//>
+    <${Field} label="Interface font"><${Choice} k="font" opts=${[['penly', 'Penly'], ['classic', 'Classic'], ['rounded', 'Rounded'], ['hand', 'Handwritten'], ['system', 'System']]}/><//>
+    <${Field} label="Corners"><${Choice} k="corners" opts=${[['sharp', 'Sharp'], ['soft', 'Soft'], ['round', 'Round']]}/><//>
+    <${Field} label="Size of everything"><${Choice} k="zoom" opts=${[['90', 'Smaller'], ['100', 'Normal'], ['115', 'Bigger'], ['130', 'Biggest']]}/><//>
+    <h4 class="sgroup">Library</h4>
+    <${Field} label="Background"><${Choice} k="desk" opts=${[['dots', 'Dots'], ['grid', 'Squares'], ['lines', 'Lines'], ['plain', 'Plain']]}/><//>
     <${Field} label="Notebook size on the shelf"><${Choice} k="cov" opts=${[['s', 'Small'], ['m', 'Medium'], ['l', 'Large']]}/><//>
+    <${Field} label="Page count and date under notebooks"><${Choice} k="details" opts=${[['on', 'Show'], ['off', 'Hide']]}/><//>
     <${Field} label="Sort notebooks by"><${Choice} k="sort" opts=${[['modified', 'Recently edited'], ['title', 'Name'], ['created', 'Date created']]}/><//>
-    <${Field} label="Writing">
-      <label class="chk"><input type="checkbox" checked=${ed.pressure} onChange=${ed.togglePressure}/>Pencil pressure changes line width</label>
-      <label class="chk"><input type="checkbox" checked=${ed.finger} onChange=${ed.toggleFinger}/>Draw with finger (two fingers scroll)</label>
-    <//>
+    <h4 class="sgroup">Writing</h4>
+    <${Field} label="Pen toolbar"><${Choice} k="tb" opts=${[['top', 'At the top'], ['bottom', 'At the bottom']]}/><//>
+    <${Field} label="Colour around the page"><${Dots} k="deskc" map=${DESKS}/><//>
+    <label class="chk"><input type="checkbox" checked=${ed.pressure} onChange=${ed.togglePressure}/>Pencil pressure changes line width</label>
+    <label class="chk"><input type="checkbox" checked=${ed.finger} onChange=${ed.toggleFinger}/>Draw with finger (two fingers scroll)</label>
     <p class="mut small" style="margin-top:18px">${used != null ? 'Penly uses ' + fmtBytes(used) + ' on this device. ' : ''}<button class="linkb" onClick=${() => openDialog(() => html`<${Shortcuts}/>`)}>Keyboard shortcuts</button></p>
   <//>`;
 }
@@ -343,19 +371,45 @@ function folderMenu(anchor, f){
     })}
   ]);
 }
-const Item = ({id, label, count, menu, depth}) => html`<button class=${'fi' + (app.folder === id ? ' on' : '')} style=${depth ? {paddingLeft: 12 + depth * 18 + 'px'} : null} onClick=${() => { app.folder = id; app.query = ''; refresh(); }} onContextMenu=${menu ? e => { e.preventDefault(); menu(e.currentTarget); } : undefined}><span>${depth ? '↳ ' : ''}${label}</span>${count != null && html`<small class="cnt">${count}</small>`}</button>`;
+/* drag a notebook onto a folder (or All / Favorites / Recently deleted) */
+let dragNb = null, dropOn = null;
+function dropNb(target){
+  const n = app.idx.notebooks.find(x => x.id === dragNb); dragNb = null; dropOn = null;
+  if (!n){ refresh(); return; }
+  if (target === 'trash'){ D.trashNotebook(n); return; }
+  if (target === 'fav') n.fav = true;
+  else { n.folder = target === 'all' ? null : target; const f = app.idx.folders.find(x => x.id === target); toast('Moved "' + n.title + '" to ' + (f ? '"' + f.name + '"' : 'no folder')); }
+  D.saveIndex(); refresh();
+}
+const dropProps = target => ({
+  onDragOver: e => { if (!dragNb) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (dropOn !== target){ dropOn = target; refresh(); } },
+  onDragLeave: () => { if (dropOn === target){ dropOn = null; refresh(); } },
+  onDrop: e => { if (!dragNb) return; e.preventDefault(); dropNb(target); }
+});
+const Item = ({id, label, count, menu, depth, drop}) => html`<button class=${'fi' + (app.folder === id ? ' on' : '') + (drop && dropOn === drop ? ' dropok' : '')} style=${depth ? {paddingLeft: 8 + depth * 18 + 'px'} : null} onClick=${() => { app.folder = id; app.query = ''; refresh(); }} onContextMenu=${menu ? e => { e.preventDefault(); menu(e.currentTarget); } : undefined} ...${drop ? dropProps(drop) : {}}><span>${label}</span>${count != null && html`<small class="cnt">${count}</small>`}</button>`;
+function toggleFold(id){ setUi('collapsed', app.collapsed.includes(id) ? app.collapsed.filter(x => x !== id) : [...app.collapsed, id]); }
 function Folders(){
-  const I = app.idx;
-  const up = D.upcomingCount();
+  const I = app.idx, up = D.upcomingCount(), tree = D.folderTree();
+  const parents = new Set(I.folders.map(f => D.parentOf(f)).filter(Boolean));
+  const rows = []; let hideBelow = Infinity;
+  for (const [f, d] of tree){
+    if (d > hideBelow) continue;
+    hideBelow = app.collapsed.includes(f.id) && parents.has(f.id) ? d : Infinity;
+    rows.push([f, d]);
+  }
+  const anyOpen = [...parents].some(id => !app.collapsed.includes(id));
   return html`<nav id="folders" aria-label="Folders">
-    <${Item} id="all" label="All notebooks" count=${I.notebooks.length}/>
-    <${Item} id="fav" label="Favorites" count=${I.notebooks.filter(n => n.fav).length}/>
+    <${Item} id="all" label="All notebooks" count=${I.notebooks.length} drop="all"/>
+    <${Item} id="fav" label="Favorites" count=${I.notebooks.filter(n => n.fav).length} drop="fav"/>
     <${Item} id="cal" label="Calendar" count=${up || null}/>
-    <div class="fh">Folders</div>
-    ${D.folderTree().map(([f, d]) => html`<${Item} key=${f.id} id=${f.id} depth=${d} label=${f.name} count=${D.countIn(f.id)} menu=${a => folderMenu(a, f)}/>`)}
+    <div class="fh"><span>Folders</span>${parents.size > 0 && html`<button class="fhb" onClick=${() => setUi('collapsed', anyOpen ? [...parents] : [])}>${anyOpen ? 'Collapse all' : 'Expand all'}</button>`}</div>
+    ${rows.map(([f, d]) => html`<div class="firow" key=${f.id}>
+      ${parents.has(f.id) ? html`<button class="fold" style=${{marginLeft: d * 18 + 'px'}} aria-label=${(app.collapsed.includes(f.id) ? 'Show' : 'Hide') + ' folders inside ' + f.name} aria-expanded=${String(!app.collapsed.includes(f.id))} onClick=${() => toggleFold(f.id)}>${app.collapsed.includes(f.id) ? '▸' : '▾'}</button>` : html`<span class="fold" style=${{marginLeft: d * 18 + 'px'}}></span>`}
+      <${Item} id=${f.id} label=${f.name} count=${D.countIn(f.id)} menu=${a => folderMenu(a, f)} drop=${f.id}/>
+    </div>`)}
     <button class="fi add" onClick=${() => newFolder(null)}><span>+ New folder</span></button>
     <div class="fh"></div>
-    <${Item} id="trash" label="Recently deleted" count=${I.trash.length || null}/>
+    <${Item} id="trash" label="Recently deleted" count=${I.trash.length || null} drop="trash"/>
   </nav>`;
 }
 function Grid(){
@@ -367,7 +421,7 @@ function Grid(){
   const subs = fo ? I.folders.filter(f => D.parentOf(f) === fo.id) : [];
   return html`
     <h2 id="secTitle">${fo ? D.folderPath(fo.id).map((f, i, a) => i < a.length - 1 ? html`<button class="crumb" onClick=${go(f.id)}>${f.name}</button><span class="crumbsep">›</span>` : f.name) : title}${fo && html` <button class="ib" style="vertical-align:middle" title="Folder options" onClick=${e => folderMenu(e.currentTarget, fo)}>${svg(DOTS)}</button>`}</h2>
-    ${fo && html`<div class="subfs">${subs.map(f => html`<button class="subf" key=${f.id} onClick=${go(f.id)} onContextMenu=${e => { e.preventDefault(); folderMenu(e.currentTarget, f); }}><b>${f.name}</b><small>${plural(D.countIn(f.id), 'notebook')}</small></button>`)}<button class="subf add" onClick=${() => newFolder(fo.id)}><b>+ Folder inside</b><small>Sort this folder further</small></button></div>`}
+    ${fo && html`<div class="subfs">${subs.map(f => html`<button class=${'subf' + (dropOn === f.id ? ' dropok' : '')} key=${f.id} onClick=${go(f.id)} onContextMenu=${e => { e.preventDefault(); folderMenu(e.currentTarget, f); }} ...${dropProps(f.id)}><b>${f.name}</b><small>${plural(D.countIn(f.id), 'notebook')}</small></button>`)}<button class="subf add" onClick=${() => newFolder(fo.id)}><b>+ Folder inside</b><small>Sort this folder further</small></button></div>`}
     ${!list.length && subs.length ? null : !list.length ? html`<div class="empty">
         <div class="stackart"><i style="background:#2f5fd0"></i><i style="background:#e2b21c"></i><i style="background:#2e9d62"></i><i style="background:#d64545"></i></div>
         <h3>${app.folder === 'fav' ? 'No favorites yet' : 'Start your first notebook'}</h3>
@@ -381,7 +435,7 @@ function Cover({n, children}){
 }
 function Card({n}){
   const due = D.nextEvent(n.id);
-  return html`<div class="nb">
+  return html`<div class=${'nb' + (dragNb === n.id ? ' dragging' : '')} draggable="true" onDragStart=${e => { dragNb = n.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', n.title); refresh(); }} onDragEnd=${() => { dragNb = null; dropOn = null; refresh(); }}>
     <button class="covb" aria-label=${'Open ' + n.title} onClick=${() => ed.openNotebook(n.id)}>
       <${Cover} n=${n}>
         ${n.pdf && html`<span class="badge">PDF</span>`}
