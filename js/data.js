@@ -21,6 +21,28 @@ export async function flushIndex(){
   const p = idxPending; idxPending = null;
   if (p) await dset(pk(p.pid, 'index'), p.data).catch(storeError);
 }
+/* folders can sit inside folders: a folder's optional `parent` is another folder's id.
+   Older Penly versions ignore `parent` and just show every folder in one list. */
+export function parentOf(f){ return f.parent && app.idx.folders.some(x => x.id === f.parent) ? f.parent : null; }
+// every folder in display order, with its depth: [[folder, depth], …]
+export function folderTree(){
+  const out = [], seen = new Set();
+  const walk = (pid, d) => { for (const f of app.idx.folders) if (parentOf(f) === pid && !seen.has(f.id)){ seen.add(f.id); out.push([f, d]); walk(f.id, d + 1); } };
+  walk(null, 0);
+  return out;
+}
+// the folder and everything inside it
+export function folderIds(id){
+  const ids = new Set([id]);
+  for (let grew = true; grew;){ grew = false; for (const f of app.idx.folders) if (!ids.has(f.id) && ids.has(parentOf(f))){ ids.add(f.id); grew = true; } }
+  return ids;
+}
+export function folderPath(id){
+  const path = [];
+  for (let f = app.idx.folders.find(x => x.id === id); f && path.length < 50; f = app.idx.folders.find(x => x.id === parentOf(f))) path.unshift(f);
+  return path;
+}
+export const countIn = id => { const ids = folderIds(id); return app.idx.notebooks.filter(n => ids.has(n.folder)).length; };
 export const folderForNew = () => app.idx.folders.some(f => f.id === app.folder) ? app.folder : null;
 export function visibleNotebooks(){
   let l = app.idx.notebooks;
@@ -100,7 +122,7 @@ export async function importPdf(file){
     await dset('nb_' + id, {pages, pdf: asset});
     await dset('tx_' + id, {p: texts}); txCache[id] = {p: texts};
     try { doc.destroy(); } catch(e){}
-    app.idx.notebooks.unshift({id, title: file.name.replace(/\.pdf$/i, ''), cover: Object.keys(COVERS)[Math.floor(Math.random() * 9)], folder: folderForNew(), fav: false, created: now, modified: now, pages: pages.length, pdf: true});
+    app.idx.notebooks.unshift({id, title: file.name.replace(/\.pdf$/i, ''), cover: Object.keys(COVERS)[Math.floor(Math.random() * Object.keys(COVERS).length)], folder: folderForNew(), fav: false, created: now, modified: now, pages: pages.length, pdf: true});
     saveIndex(); refresh();
     toast('Imported ' + plural(pages.length, 'page'));
   } catch(e){

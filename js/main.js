@@ -1,17 +1,20 @@
 // Penly start-up: theme, storage, profiles, then hand over to the interface.
 import {html, render} from './vendor/preact-htm.js';
 import {app, refresh} from './app.js';
-import {lsJson, lsGet} from './util.js';
+import {lsJson, lsGet, HIGHLIGHTS} from './util.js';
 import {S, initStore, dget, allKeys} from './store.js';
 import {hooks} from './ink.js';
 import * as D from './data.js';
 import {flushEditor} from './editor.js';
-import {App} from './ui.js';
+import {App, applyUi} from './ui.js';
 
 const ui = lsJson('penly:ui') || {};
 app.theme = ['light', 'dark'].includes(ui.theme) ? ui.theme : 'auto';
 app.sort = ['modified', 'title', 'created'].includes(ui.sort) ? ui.sort : 'modified';
-if (app.theme !== 'auto') document.documentElement.dataset.theme = app.theme;
+app.hl = HIGHLIGHTS[ui.hl] ? ui.hl : 'yellow';
+app.desk = ['dots', 'grid', 'lines', 'plain'].includes(ui.desk) ? ui.desk : 'dots';
+app.cov = ['s', 'm', 'l'].includes(ui.cov) ? ui.cov : 'm';
+applyUi();
 
 const root = document.getElementById('root');
 root.textContent = '';

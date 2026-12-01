@@ -1,23 +1,30 @@
 // The notebook editor engine: pages, saving, undo, camera, pen input and typing.
 // Canvas work stays imperative for speed; the toolbars (ui.js) read the exported state.
 import {app, refresh, toast, hideToast, showMenu, closeMenu} from './app.js';
-import {uid, A4, PAPERS, PEN_COLORS, HL_COLORS, SIZES, safeName, lsJson, lsSet} from './util.js';
+import {uid, A4, PAPERS, PEN_COLORS, HL_COLORS, SIZES, FONTS, safeName, lsJson, lsSet} from './util.js';
 import {S, dget, dset, ddel, uploadAsset, storeError, saveFile} from './store.js';
 import {hooks, bbox, drawStroke, cloneStroke, moveStroke, snapShape, getImg, fitText, measureCtx, wrapLines, textFont, inkColor, pdfBitmap, pdfDocs, clearPdfCache, drawPage} from './ink.js';
 import {pkey, saveIndex, updateTextIndex, pageText} from './data.js';
 
 /* ---------- state the toolbars read ---------- */
 export let NB = null, NBD = null, pi = 0;
-export let tool = 'pen', shapes = false, finger = false, status = '', sideOpen = false, sideVer = 0;
-export const TS = {pen: {c: PEN_COLORS[0], z: 1, k: 'g'}, hl: {c: HL_COLORS[0], z: 1}, eraser: {z: 1}, type: {c: PEN_COLORS[0], fs: 18, m: 't'}};
+export let tool = 'pen', shapes = false, finger = false, pressure = true, recent = [], status = '', sideOpen = false, sideVer = 0;
+export const TS = {pen: {c: PEN_COLORS[0], z: 2, k: 'g'}, hl: {c: HL_COLORS[0], z: 2}, eraser: {z: 2}, type: {c: PEN_COLORS[0], fs: 18, m: 't', f: 'sans'}};
 {
   const pref = lsJson('penly:prefs');
   if (pref){
     for (const k of ['pen', 'hl', 'eraser', 'type']) if (pref[k] && typeof pref[k] === 'object') Object.assign(TS[k], pref[k]);
     finger = !!pref.finger;
+    if (pref.pressure === false) pressure = false;
+    if (Array.isArray(pref.recent)) recent = pref.recent.slice(0, 6);
+    // prefs from before v2 had 3 sizes; the old ones are now sizes 1–3 of 5
+    for (const k of ['pen', 'hl', 'eraser']){
+      if (!pref.v && pref[k] && TS[k].z >= 0 && TS[k].z <= 2) TS[k].z += 1;
+      if (!(TS[k].z >= 0 && TS[k].z <= 4)) TS[k].z = 2;
+    }
   }
 }
-export function savePrefs(){ lsSet('penly:prefs', JSON.stringify({pen: TS.pen, hl: TS.hl, eraser: TS.eraser, type: TS.type, finger})); }
+export function savePrefs(){ lsSet('penly:prefs', JSON.stringify({v: 2, pen: TS.pen, hl: TS.hl, eraser: TS.eraser, type: TS.type, finger, pressure, recent})); }
 
 const contents = {}, loadingP = {}, hist = {};
 export const curPg = () => NBD && NBD.pages[pi];
@@ -403,7 +410,7 @@ function moveGesture(){
   cam = {s, x: c[0] - px * s, y: c[1] - py * s};
   requestRender();
 }
-const pressureOf = e => e.pointerType === 'pen' ? Math.max(.05, Math.min(1, e.pressure || .5)) : .5;
+const pressureOf = e => (pressure && e.pointerType === 'pen') ? Math.max(.05, Math.min(1, e.pressure || .5)) : .5;
 function beginAction(e){
   pred = null;
   if (typing){
@@ -535,7 +542,7 @@ function placeTyper(){
   const e = typingEl(); if (!e){ typer.hidden = true; return; }
   const s = cam.s;
   placeFbar(e);
-  Object.assign(typer.style, {left: cam.x + e.x * s + 'px', top: cam.y + e.y * s + 'px', width: e.w * s + 'px', height: Math.max(e.h, e.fs * 1.3 + 12) * s + 'px', padding: 6 * s + 'px', fontSize: e.fs * s + 'px', color: inkColor(e.c || '#1b1b1f', curPg().paper)});
+  Object.assign(typer.style, {left: cam.x + e.x * s + 'px', top: cam.y + e.y * s + 'px', width: e.w * s + 'px', height: Math.max(e.h, e.fs * 1.3 + 12) * s + 'px', padding: 6 * s + 'px', fontSize: e.fs * s + 'px', fontFamily: (FONTS[e.f] || FONTS.sans)[1], color: inkColor(e.c || '#1b1b1f', curPg().paper)});
 }
 function startTyping(id, snap){
   const c = curC(); if (!c) return;
@@ -554,7 +561,7 @@ function startTyping(id, snap){
 function newTextAt(x, y){
   const pg = curPg(), c = curC(), snap = snapshot(), fs = TS.type.fs;
   const w = Math.max(140, Math.min(440, pg.w - x - 16));
-  const e = {id: uid(), type: 'text', text: '', fs, c: TS.type.c, m: TS.type.m || 't', w, h: 0,
+  const e = {id: uid(), type: 'text', text: '', fs, c: TS.type.c, f: TS.type.f || 'sans', m: TS.type.m || 't', w, h: 0,
     x: Math.max(4, Math.min(pg.w - w - 4, x - 6)), y: Math.max(4, Math.min(pg.h - fs * 1.3 - 16, y - fs * .65 - 6))};
   fitText(e);
   c.elements = c.elements.concat([e]);
@@ -579,6 +586,10 @@ export function commitTyping(){
 export function setTypeColor(col){
   TS.type.c = col; savePrefs(); refresh();
   const e = typingEl(); if (e){ e.c = col; placeTyper(); typer.focus(); }
+}
+export function setTypeFont(f){
+  TS.type.f = f; savePrefs(); refresh();
+  const e = typingEl(); if (e){ e.f = f; fitText(e); placeTyper(); typer.focus(); }
 }
 export function setTypeSize(fs){
   TS.type.fs = fs; savePrefs(); refresh();
@@ -706,6 +717,9 @@ export function toggleFinger(){
   toast(finger ? 'Finger draws. Use two fingers to scroll and zoom.' : 'Only Apple Pencil draws. One finger scrolls.');
 }
 export function setToolColor(c){ TS[tool].c = c; savePrefs(); refresh(); }
+// a colour picked with the custom picker stays as a swatch (last 6)
+export function keepColor(c){ recent = [c, ...recent.filter(x => x !== c)].slice(0, 6); setToolColor(c); }
+export function togglePressure(){ pressure = !pressure; savePrefs(); refresh(); toast(pressure ? 'Pressure on: press harder for thicker lines' : 'Pressure off: every line has the same width'); }
 export function setToolSize(i){ TS[tool].z = i; savePrefs(); refresh(); }
 export function setPenKind(k){ TS.pen.k = k; savePrefs(); refresh(); }
 

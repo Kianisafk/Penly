@@ -1,6 +1,6 @@
 // Drawing: paper templates, pen strokes, text boxes, photos and PDF pages.
 // Pure canvas code shared by the editor, thumbnails and PDF export.
-import {PAPERS} from './util.js';
+import {PAPERS, FONTS} from './util.js';
 import {getBlob} from './store.js';
 
 // the editor sets these so late-loading photos and PDF pages repaint
@@ -101,7 +101,7 @@ export function strokePath(st){
   path.closePath();
   return st._path = path;
 }
-export const inkColor = (c, paper) => (paper === 'dark' && c === '#1b1b1f') ? '#f2f3f5' : c;
+export const inkColor = (c, paper) => ((PAPERS[paper] || {}).dark && c === '#1b1b1f') ? '#f2f3f5' : c;
 export function drawStroke(ctx, st, paper){
   const col = inkColor(st.c, paper);
   ctx.fillStyle = (st.k === 'c' && st.t !== 'h') ? pencilFill(ctx, col) : col;
@@ -183,9 +183,9 @@ export function wrapLines(ctx, text, maxW){
   }
   return out;
 }
-export const textFont = fs => '500 ' + fs + 'px Figtree, system-ui, sans-serif';
+export const textFont = (fs, f) => '500 ' + fs + 'px ' + (FONTS[f] || FONTS.sans)[1];
 export function fitText(e){
-  measureCtx.font = textFont(e.fs);
+  measureCtx.font = textFont(e.fs, e.f);
   e.h = Math.ceil(wrapLines(measureCtx, e.text, e.w - 12).length * e.fs * 1.3 + 12);
 }
 function drawElements(ctx, pg, c, skipId){
@@ -196,7 +196,7 @@ function drawElements(ctx, pg, c, skipId){
       if (im.complete && im.naturalWidth) ctx.drawImage(im, e.x, e.y, e.w, e.h);
       else { ctx.fillStyle = 'rgba(128,128,128,.15)'; ctx.fillRect(e.x, e.y, e.w, e.h); }
     } else {
-      ctx.font = textFont(e.fs); ctx.fillStyle = inkColor(e.c || '#1b1b1f', pg.paper); ctx.textBaseline = 'top';
+      ctx.font = textFont(e.fs, e.f); ctx.fillStyle = inkColor(e.c || '#1b1b1f', pg.paper); ctx.textBaseline = 'top';
       wrapLines(ctx, e.text, e.w - 12).forEach((l, i) => ctx.fillText(l, e.x + 6, e.y + 6 + i * e.fs * 1.3));
     }
   }

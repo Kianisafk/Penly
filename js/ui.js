@@ -1,7 +1,7 @@
 // The interface: every screen, menu and dialog, as Preact components (htm templates, no build step).
 import {html, h, Component, useState, useEffect, useLayoutEffect, useRef} from './vendor/preact-htm.js';
 import {app, refresh, useApp, toast, hideToast, openDialog, closeDialog, showMenu, closeMenu} from './app.js';
-import {uid, COVERS, TEMPLATES, PAPERS, PEN_COLORS, HL_COLORS, SIZES, PEN_KINDS, EV_TYPES, PCOLORS, TRASH_DAYS, ymd, parseYmd, todayStr, dayDiff, relDay, plural, fmtBytes, lsSet} from './util.js';
+import {uid, COVERS, TEMPLATES, PAPERS, PEN_COLORS, HL_COLORS, SIZES, SIZE_NAMES, FONTS, HIGHLIGHTS, PEN_KINDS, EV_TYPES, PCOLORS, TRASH_DAYS, ymd, parseYmd, todayStr, dayDiff, relDay, plural, fmtBytes, lsSet} from './util.js';
 import {S, storageUse} from './store.js';
 import {drawTemplate} from './ink.js';
 import * as D from './data.js';
@@ -112,7 +112,7 @@ function Covers({value, onChange, colors}){
 }
 function NewNotebook(){
   const [title, setTitle] = useState('');
-  const [cover, setCover] = useState(Object.keys(COVERS)[app.idx.notebooks.length % 9]);
+  const [cover, setCover] = useState(Object.keys(COVERS)[app.idx.notebooks.length % Object.keys(COVERS).length]);
   const [p, setP] = useState({tpl: 'lined', paper: 'white', land: false});
   const create = async () => {
     try { const id = await D.createNotebook({title: title.trim(), cover, ...p}); closeDialog(); ed.openNotebook(id); }
@@ -258,24 +258,41 @@ function backupInfo(){
 }
 
 /* ---------- library ---------- */
-function setTheme(t){
-  app.theme = t; lsSet('penly:ui', JSON.stringify({theme: app.theme, sort: app.sort}));
-  if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+/* ---------- app settings (saved on this device) ---------- */
+const UI_KEYS = ['theme', 'sort', 'hl', 'desk', 'cov'];
+export function applyUi(){
+  const r = document.documentElement;
+  if (app.theme === 'auto') delete r.dataset.theme; else r.dataset.theme = app.theme;
+  r.dataset.desk = app.desk;
+  if (HIGHLIGHTS[app.hl] && app.hl !== 'yellow') r.style.setProperty('--hl', HIGHLIGHTS[app.hl]); else r.style.removeProperty('--hl');
+  r.style.setProperty('--cov', {s: '118px', m: '150px', l: '196px'}[app.cov] || '150px');
+}
+function setUi(k, v){
+  app[k] = v; applyUi();
+  const o = {}; for (const key of UI_KEYS) o[key] = app[key];
+  lsSet('penly:ui', JSON.stringify(o));
   refresh();
 }
-function setSort(s){ app.sort = s; lsSet('penly:ui', JSON.stringify({theme: app.theme, sort: app.sort})); refresh(); }
-async function settingsMenu(anchor){
-  const used = await storageUse();
-  showMenu(anchor, [
-    {title: 'Appearance'},
-    ...[['auto', 'Match device'], ['light', 'Light'], ['dark', 'Dark']].map(([k, n]) => ({label: n, checked: app.theme === k, action: () => setTheme(k)})),
-    {title: 'Sort notebooks'},
-    ...[['modified', 'Recently edited'], ['title', 'Name'], ['created', 'Date created']].map(([k, n]) => ({label: n, checked: app.sort === k, action: () => setSort(k)})),
-    {sep: true},
-    {label: 'Keyboard shortcuts', action: () => openDialog(() => html`<${Shortcuts}/>`)},
-    {label: used != null ? 'Penly uses ' + fmtBytes(used) + ' on this device' : 'Storage', disabled: true, action(){}}
-  ]);
+function Choice({k, opts}){
+  return html`<div class="seg">${opts.map(([v, n]) => html`<button class=${app[k] === v ? 'on' : ''} onClick=${() => setUi(k, v)}>${n}</button>`)}</div>`;
 }
+function Settings(){
+  const [used, setUsed] = useState(null);
+  useEffect(() => { storageUse().then(setUsed); }, []);
+  return html`<${Dialog} title="Settings" wide buttons=${[{label: 'Done', primary: true}]}>
+    <${Field} label="Look"><${Choice} k="theme" opts=${[['auto', 'Match device'], ['light', 'Light'], ['dark', 'Dark']]}/><//>
+    <${Field} label="Highlighter colour (marks what's selected)"><div class="covs">${Object.entries(HIGHLIGHTS).map(([k, c]) => html`<button style=${{background: c}} class=${app.hl === k ? 'on' : ''} title=${k} aria-label=${k} onClick=${() => setUi('hl', k)}></button>`)}</div><//>
+    <${Field} label="Library background"><${Choice} k="desk" opts=${[['dots', 'Dots'], ['grid', 'Squares'], ['lines', 'Lines'], ['plain', 'Plain']]}/><//>
+    <${Field} label="Notebook size on the shelf"><${Choice} k="cov" opts=${[['s', 'Small'], ['m', 'Medium'], ['l', 'Large']]}/><//>
+    <${Field} label="Sort notebooks by"><${Choice} k="sort" opts=${[['modified', 'Recently edited'], ['title', 'Name'], ['created', 'Date created']]}/><//>
+    <${Field} label="Writing">
+      <label class="chk"><input type="checkbox" checked=${ed.pressure} onChange=${ed.togglePressure}/>Pencil pressure changes line width</label>
+      <label class="chk"><input type="checkbox" checked=${ed.finger} onChange=${ed.toggleFinger}/>Draw with finger (two fingers scroll)</label>
+    <//>
+    <p class="mut small" style="margin-top:18px">${used != null ? 'Penly uses ' + fmtBytes(used) + ' on this device. ' : ''}<button class="linkb" onClick=${() => openDialog(() => html`<${Shortcuts}/>`)}>Keyboard shortcuts</button></p>
+  <//>`;
+}
+const openSettings = () => openDialog(() => html`<${Settings}/>`);
 function Library(){
   const I = app.idx, bi = backupInfo(), p = D.curProfile();
   return html`<div id="lib" class=${app.dragging ? 'drop' : ''}>
@@ -290,7 +307,7 @@ function Library(){
         <button class="btn" onClick=${e => I && showMenu(e.currentTarget, [{label: 'Save a backup', action: D.saveBackup}, {label: 'Restore from a backup…', action: pickRestore}])}>Backup</button>
         <button class="btn" onClick=${() => I && pickPdf()}>Import PDF</button>
         <button class="btn pri" onClick=${() => I && openDialog(() => html`<${NewNotebook}/>`)}>New notebook</button>
-        <button class="ib" title="Settings" aria-label="Settings" onClick=${e => settingsMenu(e.currentTarget)}>${svg(ICONS.gear)}</button>
+        <button class="ib" title="Settings" aria-label="Settings" onClick=${openSettings}>${svg(ICONS.gear)}</button>
       </div>
     </header>
     ${!I ? html`<div id="loading" class="mut">${app.loadErr || 'Loading your notebooks…'}</div>` : html`
@@ -301,19 +318,32 @@ function Library(){
       </div>`}
   </div>`;
 }
+const newFolder = parent => askText(parent ? 'New folder inside' : 'New folder', 'Name', '', 'Create', v => {
+  v = v.trim(); if (!v) return;
+  const f = {id: uid(), name: v}; if (parent) f.parent = parent;
+  app.idx.folders.push(f); app.folder = f.id; D.saveIndex(); refresh();
+});
+const indent = d => ' '.repeat(d);
 function folderMenu(anchor, f){
+  const I = app.idx, inside = D.folderIds(f.id), up = D.parentOf(f);
   showMenu(anchor, [
+    {label: 'New folder inside', action: () => newFolder(f.id)},
     {label: 'Rename folder', action: () => askText('Rename folder', 'Name', f.name, 'Rename', v => { v = v.trim(); if (v){ f.name = v; D.saveIndex(); refresh(); } })},
-    {label: 'Delete folder', danger: true, action: () => confirmBox('Delete "' + f.name + '"?', 'The folder is removed. Its notebooks are kept in All notebooks.', 'Delete folder', () => {
-      const I = app.idx;
+    {title: 'Move folder into'},
+    {label: 'Top level', checked: !up, action: () => { delete f.parent; D.saveIndex(); refresh(); }},
+    // a folder can't go inside itself or one of its own subfolders
+    ...D.folderTree().filter(([x]) => !inside.has(x.id)).map(([x, d]) => ({label: indent(d) + x.name, checked: up === x.id, action: () => { f.parent = x.id; D.saveIndex(); refresh(); }})),
+    {sep: true},
+    {label: 'Delete folder', danger: true, action: () => confirmBox('Delete "' + f.name + '"?', 'The folder is removed. Its notebooks and folders move up to ' + (up ? '"' + I.folders.find(x => x.id === up).name + '"' : 'the top level') + '. Nothing else is deleted.', 'Delete folder', () => {
       I.folders = I.folders.filter(x => x !== f);
-      I.notebooks.forEach(n => { if (n.folder === f.id) n.folder = null; });
-      if (app.folder === f.id) app.folder = 'all';
+      for (const x of I.folders) if (x.parent === f.id){ if (up) x.parent = up; else delete x.parent; }
+      I.notebooks.forEach(n => { if (n.folder === f.id) n.folder = up; });
+      if (app.folder === f.id) app.folder = up || 'all';
       D.saveIndex(); refresh();
     })}
   ]);
 }
-const Item = ({id, label, count, menu}) => html`<button class=${'fi' + (app.folder === id ? ' on' : '')} onClick=${() => { app.folder = id; app.query = ''; refresh(); }} onContextMenu=${menu ? e => { e.preventDefault(); menu(e.currentTarget); } : undefined}><span>${label}</span>${count != null && html`<small class="cnt">${count}</small>`}</button>`;
+const Item = ({id, label, count, menu, depth}) => html`<button class=${'fi' + (app.folder === id ? ' on' : '')} style=${depth ? {paddingLeft: 12 + depth * 18 + 'px'} : null} onClick=${() => { app.folder = id; app.query = ''; refresh(); }} onContextMenu=${menu ? e => { e.preventDefault(); menu(e.currentTarget); } : undefined}><span>${depth ? '↳ ' : ''}${label}</span>${count != null && html`<small class="cnt">${count}</small>`}</button>`;
 function Folders(){
   const I = app.idx;
   const up = D.upcomingCount();
@@ -322,8 +352,8 @@ function Folders(){
     <${Item} id="fav" label="Favorites" count=${I.notebooks.filter(n => n.fav).length}/>
     <${Item} id="cal" label="Calendar" count=${up || null}/>
     <div class="fh">Folders</div>
-    ${I.folders.map(f => html`<${Item} key=${f.id} id=${f.id} label=${f.name} count=${I.notebooks.filter(n => n.folder === f.id).length} menu=${a => folderMenu(a, f)}/>`)}
-    <button class="fi add" onClick=${() => askText('New folder', 'Name', '', 'Create', v => { v = v.trim(); if (!v) return; const f = {id: uid(), name: v}; I.folders.push(f); app.folder = f.id; D.saveIndex(); refresh(); })}><span>+ New folder</span></button>
+    ${D.folderTree().map(([f, d]) => html`<${Item} key=${f.id} id=${f.id} depth=${d} label=${f.name} count=${D.countIn(f.id)} menu=${a => folderMenu(a, f)}/>`)}
+    <button class="fi add" onClick=${() => newFolder(null)}><span>+ New folder</span></button>
     <div class="fh"></div>
     <${Item} id="trash" label="Recently deleted" count=${I.trash.length || null}/>
   </nav>`;
@@ -333,9 +363,12 @@ function Grid(){
   if (!['all', 'fav'].includes(app.folder) && !I.folders.some(f => f.id === app.folder)) app.folder = 'all';
   const list = D.visibleNotebooks(), fo = I.folders.find(f => f.id === app.folder);
   const title = fo ? fo.name : app.folder === 'fav' ? 'Favorites' : 'All notebooks';
+  const go = id => () => { app.folder = id; refresh(); };
+  const subs = fo ? I.folders.filter(f => D.parentOf(f) === fo.id) : [];
   return html`
-    <h2 id="secTitle">${title}${fo && html` <button class="ib" style="vertical-align:middle" title="Folder options" onClick=${e => folderMenu(e.currentTarget, fo)}>${svg(DOTS)}</button>`}</h2>
-    ${!list.length ? html`<div class="empty">
+    <h2 id="secTitle">${fo ? D.folderPath(fo.id).map((f, i, a) => i < a.length - 1 ? html`<button class="crumb" onClick=${go(f.id)}>${f.name}</button><span class="crumbsep">›</span>` : f.name) : title}${fo && html` <button class="ib" style="vertical-align:middle" title="Folder options" onClick=${e => folderMenu(e.currentTarget, fo)}>${svg(DOTS)}</button>`}</h2>
+    ${fo && html`<div class="subfs">${subs.map(f => html`<button class="subf" key=${f.id} onClick=${go(f.id)} onContextMenu=${e => { e.preventDefault(); folderMenu(e.currentTarget, f); }}><b>${f.name}</b><small>${plural(D.countIn(f.id), 'notebook')}</small></button>`)}<button class="subf add" onClick=${() => newFolder(fo.id)}><b>+ Folder inside</b><small>Sort this folder further</small></button></div>`}
+    ${!list.length && subs.length ? null : !list.length ? html`<div class="empty">
         <div class="stackart"><i style="background:#2f5fd0"></i><i style="background:#e2b21c"></i><i style="background:#2e9d62"></i><i style="background:#d64545"></i></div>
         <h3>${app.folder === 'fav' ? 'No favorites yet' : 'Start your first notebook'}</h3>
         <p class="mut">${app.folder === 'fav' ? 'Open the ⋯ menu on a notebook and choose Add to favorites.' : 'Make a notebook for each subject, or import a worksheet as a PDF and write on it with Apple Pencil. You can also drop a PDF anywhere on this page.'}</p>
@@ -373,7 +406,7 @@ function nbMenu(anchor, n){
     {swatches: Object.entries(COVERS).map(([k, c]) => [c, () => { n.cover = k; save(); }, n.cover === k])},
     {title: 'Move to folder'},
     {label: 'No folder', checked: !n.folder, action: () => { n.folder = null; save(); }},
-    ...I.folders.map(f => ({label: f.name, checked: n.folder === f.id, action: () => { n.folder = f.id; save(); }})),
+    ...D.folderTree().map(([f, d]) => ({label: indent(d) + f.name, checked: n.folder === f.id, action: () => { n.folder = f.id; save(); }})),
     {sep: true},
     {label: 'Duplicate', action: () => D.duplicateNotebook(n)},
     {label: 'Delete', danger: true, action: () => D.trashNotebook(n)}
@@ -524,17 +557,18 @@ function Tools(){
     <button class="ib" title=${TOOL_NAMES.shapes} aria-label=${TOOL_NAMES.shapes} aria-pressed=${String(ed.shapes)} onClick=${ed.toggleShapes}>${svg(ICONS.shapes)}</button></div>`];
   if (t === 'type'){
     out.push(sep(), ...PEN_COLORS.map(c => html`<button class=${'sw' + (TS.type.c === c ? ' on' : '')} style=${{background: c}} title="Text color" aria-label="Text color" onClick=${() => ed.setTypeColor(c)}></button>`));
-    out.push(sep(), ...[[14, 'S', 14], [18, 'M', 17], [26, 'L', 21], [38, 'XL', 25]].map(([fs, lab, px]) => html`<button class=${'fsb' + (TS.type.fs === fs ? ' on' : '')} style=${{fontSize: px + 'px'}} title="Text size" onClick=${() => ed.setTypeSize(fs)}>${lab}</button>`));
+    out.push(sep(), html`<button class="kind" title="Font" style=${{fontFamily: (FONTS[TS.type.f] || FONTS.sans)[1]}} onClick=${e => showMenu(e.currentTarget, Object.entries(FONTS).map(([k, [n]]) => ({label: n, checked: (TS.type.f || 'sans') === k, action: () => ed.setTypeFont(k)})))}>${(FONTS[TS.type.f] || FONTS.sans)[0]} ▾</button>`);
+    out.push(sep(), ...[[11, 'XS', 12], [14, 'S', 14], [18, 'M', 17], [26, 'L', 21], [38, 'XL', 25], [54, 'XXL', 27]].map(([fs, lab, px]) => html`<button class=${'fsb' + (TS.type.fs === fs ? ' on' : '')} style=${{fontSize: px + 'px'}} title="Text size" onClick=${() => ed.setTypeSize(fs)}>${lab}</button>`));
   }
   if (t === 'pen' || t === 'hl' || t === 'eraser'){
     out.push(sep());
     if (t === 'pen') out.push(html`<button class="kind" title="Pen type" onClick=${e => showMenu(e.currentTarget, PEN_KINDS.map(([k, n]) => ({label: n, checked: TS.pen.k === k, action: () => ed.setPenKind(k)})))}>${(PEN_KINDS.find(k => k[0] === TS.pen.k) || PEN_KINDS[0])[1]} ▾</button>`);
     if (t !== 'eraser'){
       const cols = t === 'pen' ? PEN_COLORS : HL_COLORS;
-      out.push(...cols.map(c => html`<button class=${'sw' + (TS[t].c === c ? ' on' : '')} style=${{background: c}} title="Color" aria-label="Color" onClick=${() => ed.setToolColor(c)}></button>`));
-      out.push(html`<input type="color" id="cpick" title="Custom color" aria-label="Custom color" value=${TS[t].c} onInput=${e => ed.setToolColor(e.target.value)}/>`, sep());
+      out.push(...[...cols, ...ed.recent.filter(c => !cols.includes(c))].map(c => html`<button class=${'sw' + (TS[t].c === c ? ' on' : '')} style=${{background: c}} title="Color" aria-label="Color" onClick=${() => ed.setToolColor(c)}></button>`));
+      out.push(html`<input type="color" id="cpick" title="Pick any colour (it stays in your swatches)" aria-label="Custom color" value=${TS[t].c} onInput=${e => ed.setToolColor(e.target.value)} onChange=${e => ed.keepColor(e.target.value)}/>`, sep());
     }
-    out.push(...SIZES[t].map((z, i) => html`<button class=${'szb' + (TS[t].z === i ? ' on' : '')} title=${['Fine', 'Medium', 'Thick'][i]} aria-label=${['Fine', 'Medium', 'Thick'][i]} onClick=${() => ed.setToolSize(i)}><i style=${{width: [5, 9, 14][i] + 'px', height: [5, 9, 14][i] + 'px', background: t === 'eraser' ? 'currentColor' : TS[t].c}}></i></button>`));
+    out.push(...SIZES[t].map((z, i) => html`<button class=${'szb' + (TS[t].z === i ? ' on' : '')} title=${SIZE_NAMES[i]} aria-label=${SIZE_NAMES[i]} onClick=${() => ed.setToolSize(i)}><i style=${{width: [3, 5, 9, 14, 20][i] + 'px', height: [3, 5, 9, 14, 20][i] + 'px', background: t === 'eraser' ? 'currentColor' : TS[t].c}}></i></button>`));
   }
   return html`<div class="bar bar2" id="tools">${out}</div>`;
 }
@@ -577,12 +611,13 @@ function Editor(){
       ${btn('page', 'Page', e => pageMenu(e.currentTarget))}
       ${btn('dots', 'More', e => showMenu(e.currentTarget, [
         {label: 'Draw with finger', checked: ed.finger, action: ed.toggleFinger},
+        {label: 'Pencil pressure', checked: ed.pressure, action: ed.togglePressure},
         {label: 'Fit page to screen', hint: '0', action: ed.fitAndRender},
         {sep: true},
         {label: 'Add test or assignment…', action: () => openEvent(null, {nb: NB.id})},
         {label: 'Export as PDF', action: ed.exportPdf},
         {label: 'Rename notebook', action: () => askText('Rename notebook', 'Title', NB.title, 'Rename', v => { v = v.trim(); if (v) ed.renameNotebook(v); })},
-        {label: 'Keyboard shortcuts', action: () => openDialog(() => html`<${Shortcuts}/>`)}
+        {label: 'Settings…', action: openSettings}
       ]))}
     </div>
     <${Tools}/>
