@@ -1,5 +1,5 @@
 // Penly offline helper: keeps a copy of the app so it opens without internet.
-const CACHE = 'penly-v8';
+const CACHE = 'penly-v11';
 const LOCAL = ['./', './index.html', './styles.css', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png',
   './js/main.js', './js/app.js', './js/util.js', './js/store.js', './js/ink.js', './js/data.js', './js/editor.js', './js/ui.js', './js/vendor/preact-htm.js'];
 const CDN = ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',

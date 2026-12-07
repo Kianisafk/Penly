@@ -310,3 +310,48 @@ button.fold:hover{background:var(--panel);color:var(--ink)}
 :root[data-corners=round] :is(.btn,.ib,.seg,#q,.whob,#toast,.kind,.fsb,.szb){border-radius:999px}
 :root[data-corners=round] :is(.fi,.subf,.ri,.trow,.month,.ev,.banner,.tgroup,.mi,#menu,.pcard){border-radius:20px}
 :root[data-corners=round] .mbox{border-radius:28px}
+
+/* ---------- whiteboards ---------- */
+.kindsw{flex:none;margin-left:6px}
+.kindsw button{height:30px;padding:0 11px;font-size:14px}
+#mini{left:auto!important;top:auto!important;right:14px;bottom:14px;z-index:2;border-radius:10px;background:var(--bg);box-shadow:0 0 0 1px var(--line),0 8px 24px -8px var(--shadow);cursor:crosshair;touch-action:none}
+#mini[hidden]{display:none}
+.bsizes{display:flex;gap:10px;align-items:stretch}
+.bsizes button{flex:1;display:grid;justify-items:center;align-content:end;gap:3px;padding:12px 8px 10px;border:1px solid var(--line);border-radius:12px}
+.bsizes button.on{border-color:var(--acc);background:var(--accbg)}
+.bsizes small,.kindt small{color:var(--mut);font-size:12.5px}
+/* the board drawn to scale, with one A4 sheet tucked in the corner for comparison */
+.bsz{position:relative;display:block;border:1.5px solid currentColor;border-radius:4px;background:radial-gradient(currentColor .7px,transparent .8px) 0 0/7px 7px;color:var(--mut);margin-bottom:6px}
+.bsizes button.on .bsz{color:var(--acc)}
+.bsz i{position:absolute;left:3px;bottom:3px;width:17.5px;height:24.8px;background:var(--bg);border:1px solid currentColor;border-radius:2px}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
+.kindt{display:grid;justify-items:start;gap:4px;padding:14px;border:1px solid var(--line);border-radius:14px;text-align:left}
+.kindt:hover,.kindt:focus-visible{border-color:var(--acc);background:var(--accbg)}
+.kindt b{font-family:var(--disp);font-size:19px;letter-spacing:-.015em}
+.kv{position:relative;display:block;width:100%;height:92px;margin-bottom:6px}
+.kv.notes i{position:absolute;top:6px;left:calc(50% - 30px);width:60px;height:80px;background:repeating-linear-gradient(var(--bg) 0 9px,var(--line) 9px 10px);border:1px solid var(--line);border-radius:3px;box-shadow:0 2px 6px -3px var(--shadow)}
+.kv.notes i:nth-child(1){transform:translate(-10px,4px) rotate(-6deg)}
+.kv.notes i:nth-child(3){transform:translate(10px,2px) rotate(5deg)}
+.kv.board i{position:absolute;inset:4px 0;background:var(--bg) radial-gradient(var(--line) 1px,transparent 1.2px) 0 0/9px 9px;border:1px solid var(--line);border-radius:5px}
+.kv.board i::after{content:"";position:absolute;right:6px;bottom:6px;width:34px;height:22px;border:2px solid var(--acc);border-radius:3px;background:var(--accbg)}
+@media (max-width:640px){.kindsw button{padding:0 8px;font-size:13px}.bsizes{flex-wrap:wrap}}
+
+/* picture / PDF placement tiles */
+.kv.here i,.kv.own i{position:absolute;top:4px;left:calc(50% - 34px);width:68px;height:84px;background:var(--bg) repeating-linear-gradient(var(--bg) 0 9px,var(--line) 9px 10px);border:1px solid var(--line);border-radius:3px}
+.kv.here i::after,.kv.own i::after{content:"";position:absolute;border-radius:2px;background:linear-gradient(160deg,var(--accbg),var(--acc))}
+.kv.here i::after{left:14px;top:20px;width:38px;height:28px;box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--acc)}
+.kv.own i::after{inset:3px}
+
+/* tutorial */
+.tour{width:min(500px,100%);text-align:left}
+.tart{width:64px;height:64px;border-radius:18px;background:var(--accbg);color:var(--acc);display:grid;place-items:center;margin-bottom:16px;animation:pop .25s cubic-bezier(.2,.9,.3,1.3)}
+.tart svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tour ul{margin:0;padding-left:20px;display:grid;gap:9px;line-height:1.45;font-size:16px;min-height:150px}
+.tdots{display:flex;gap:6px;justify-content:center;margin:20px 0 4px}
+.tdots button{width:8px;height:8px;border-radius:4px;background:var(--line);padding:0;transition:width .2s}
+.tdots button.on{width:22px;background:var(--acc)}
+@media (prefers-reduced-motion:reduce){.tart{animation:none}.tdots button{transition:none}}
+/* iPad portrait: keep room for the notebook title */
+@media (max-width:900px){.back span{display:none}.back{padding:0 4px}.kindsw{margin-left:2px}.kindsw button{padding:0 8px;font-size:13px}}
+.kindsw .sm{display:none}
+@media (max-width:800px){.kindsw .lg{display:none}.kindsw .sm{display:inline}}

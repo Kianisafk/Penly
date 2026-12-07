@@ -7,24 +7,27 @@ import {getBlob} from './store.js';
 export const hooks = {repaint(){}, pageReady(pg){}};
 
 /* ---------- paper templates ---------- */
-export function drawTemplate(ctx, tpl, paper, w, h){
+// v = [x0, y0, x1, y1]: only draw the lines on screen (whiteboards are huge)
+export function drawTemplate(ctx, tpl, paper, w, h, v){
   const P = PAPERS[paper] || PAPERS.white;
   ctx.fillStyle = P.fill; ctx.fillRect(0, 0, w, h);
+  const [vx0, vy0, vx1, vy1] = v || [0, 0, w, h];
+  const from = (a, sp, o) => o + Math.max(0, Math.ceil((a - o) / sp)) * sp;
   ctx.strokeStyle = P.line; ctx.lineWidth = .6; ctx.beginPath();
   const H = (y, x0 = 0, x1 = w) => { ctx.moveTo(x0, y); ctx.lineTo(x1, y); };
   const V = (x, y0 = 0, y1 = h) => { ctx.moveTo(x, y0); ctx.lineTo(x, y1); };
   if (tpl === 'lined' || tpl === 'narrow'){
     const sp = tpl === 'lined' ? 28 : 21;
-    for (let y = 76; y < h - 24; y += sp) H(y);
+    for (let y = from(vy0, sp, 76); y < Math.min(h - 24, vy1 + 1); y += sp) H(y);
     ctx.stroke(); ctx.beginPath(); ctx.strokeStyle = P.acc; V(64); ctx.stroke();
   } else if (tpl === 'grid' || tpl === 'smallgrid'){
     const sp = tpl === 'grid' ? 20 : 12;
-    for (let x = sp; x < w; x += sp) V(x);
-    for (let y = sp; y < h; y += sp) H(y);
+    for (let x = from(vx0, sp, sp); x < Math.min(w, vx1 + 1); x += sp) V(x);
+    for (let y = from(vy0, sp, sp); y < Math.min(h, vy1 + 1); y += sp) H(y);
     ctx.stroke();
   } else if (tpl === 'dotted'){
     ctx.fillStyle = P.line; ctx.beginPath();
-    for (let y = 20; y < h; y += 20) for (let x = 20; x < w; x += 20){ ctx.moveTo(x + 1.1, y); ctx.arc(x, y, 1.1, 0, 7); }
+    for (let y = from(vy0 - 2, 20, 20); y < Math.min(h, vy1 + 2); y += 20) for (let x = from(vx0 - 2, 20, 20); x < Math.min(w, vx1 + 2); x += 20){ ctx.moveTo(x + 1.1, y); ctx.arc(x, y, 1.1, 0, 7); }
     ctx.fill();
   } else if (tpl === 'cornell'){
     const head = 96, cue = Math.min(170, w * .28), sum = h - 150;
@@ -243,6 +246,6 @@ export function drawPage(ctx, pg, c, opts){
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, pg.w, pg.h);
     const b = pdfCache.get(pg.id);
     if (b && b.cv && b.cv.width) ctx.drawImage(b.cv, 0, 0, pg.w, pg.h);
-  } else drawTemplate(ctx, pg.bg, pg.paper, pg.w, pg.h);
+  } else drawTemplate(ctx, pg.bg, pg.paper, pg.w, pg.h, opts && opts.view);
   if (c){ drawElements(ctx, pg, c, opts && opts.skip); drawStrokes(ctx, c.strokes, pg.paper, opts && opts.view); }
 }

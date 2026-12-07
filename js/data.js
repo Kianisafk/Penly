@@ -1,6 +1,6 @@
 // Library data: notebooks, folders, trash, search, calendar, backups and profiles.
 import {app, refresh, toast, hideToast} from './app.js';
-import {uid, A4, COVERS, TRASH_DAYS, dayDiff, plural, lsSet} from './util.js';
+import {uid, A4, BOARDS, COVERS, TRASH_DAYS, dayDiff, plural, lsSet} from './util.js';
 import {S, setPid, getPid, dget, dset, ddel, rawGet, rawPut, rawDel, putBlob, getBlob, delBlob, allKeys, uploadAsset, storeError, saveFile} from './store.js';
 import {resetEditorCaches, flushEditor, editorAssetRefs} from './editor.js';
 
@@ -90,9 +90,9 @@ export const pageText = textOf;
 
 /* ---------- notebooks ---------- */
 let busy = 0; // imports in progress: never clean up photos/PDFs while one is being saved
-export async function createNotebook({title, cover, tpl, paper, land}){
-  const id = uid(), now = Date.now(), size = land ? {w: A4.h, h: A4.w} : A4;
-  const pg = {id: uid(), bg: tpl, pdf: null, paper, w: size.w, h: size.h};
+export async function createNotebook({title, cover, tpl, paper, land, board}){
+  const id = uid(), now = Date.now(), size = land ? {w: A4.h, h: A4.w} : A4, b = BOARDS.find(x => x[0] === board);
+  const pg = b ? {id: uid(), bg: tpl, pdf: null, paper, w: b[2], h: b[3], wb: 1} : {id: uid(), bg: tpl, pdf: null, paper, w: size.w, h: size.h};
   await dset('nb_' + id, {pages: [pg], pdf: null});
   app.idx.notebooks.unshift({id, title: title || 'Untitled', cover, folder: folderForNew(), fav: false, created: now, modified: now, pages: 1, pdf: false});
   saveIndex(); refresh();

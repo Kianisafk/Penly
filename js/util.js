@@ -7,6 +7,8 @@ export const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 export const safeName = s => String(s || 'Notebook').replace(/[\\/:*?"<>|]/g, '-');
 
 export const A4 = {w: 595, h: 842};
+// whiteboard sizes: 4×, 9× and 16× an A4 sheet, landscape
+export const BOARDS = [['l', 'Large', 1684, 1190], ['h', 'Huge', 2526, 1785], ['g', 'Giant', 3368, 2380]];
 export const COVERS = {blue: '#2f5fd0', red: '#d64545', green: '#2e9d62', orange: '#ef8a2c', purple: '#7f56d9', teal: '#1f9aa3', pink: '#e05a95', yellow: '#e2b21c', graphite: '#4a4f57', navy: '#1f2f6b', sky: '#3fa7e0', mint: '#4cbf98', lime: '#8bbd2b', coral: '#ff7a5c', lavender: '#a38be6', brown: '#8a5a3c', black: '#1c1d21'};
 export const TEMPLATES = [['blank', 'Blank'], ['lined', 'Lined'], ['narrow', 'Narrow lined'], ['grid', 'Grid'], ['smallgrid', 'Small grid'], ['dotted', 'Dotted'], ['cornell', 'Cornell'], ['music', 'Music staff']];
 export const PAPERS = {

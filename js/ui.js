@@ -1,9 +1,9 @@
 // The interface: every screen, menu and dialog, as Preact components (htm templates, no build step).
 import {html, h, Component, useState, useEffect, useLayoutEffect, useRef} from './vendor/preact-htm.js';
 import {app, refresh, useApp, toast, hideToast, openDialog, closeDialog, showMenu, closeMenu} from './app.js';
-import {uid, COVERS, TEMPLATES, PAPERS, PEN_COLORS, HL_COLORS, SIZES, SIZE_NAMES, FONTS, HIGHLIGHTS, PEN_KINDS, EV_TYPES, PCOLORS, TRASH_DAYS, ymd, parseYmd, todayStr, dayDiff, relDay, plural, fmtBytes, lsSet} from './util.js';
+import {lsGet, uid, BOARDS, COVERS, TEMPLATES, PAPERS, PEN_COLORS, HL_COLORS, SIZES, SIZE_NAMES, FONTS, HIGHLIGHTS, PEN_KINDS, EV_TYPES, PCOLORS, TRASH_DAYS, ymd, parseYmd, todayStr, dayDiff, relDay, plural, fmtBytes, lsSet} from './util.js';
 import {S, storageUse} from './store.js';
-import {drawTemplate} from './ink.js';
+import {drawTemplate, hooks} from './ink.js';
 import * as D from './data.js';
 import * as ed from './editor.js';
 
@@ -38,7 +38,30 @@ function filePicker(accept, onFile){
   return () => i.click();
 }
 const pickPdf = filePicker('application/pdf', f => D.importPdf(f));
-const pickImage = filePicker('image/*', f => ed.insertImage(f));
+const pickMedia = filePicker('image/*,application/pdf,.pdf', f => askPlace(f));
+// a picture or PDF can go on the page/whiteboard you're on, or become its own page; asked every time
+function askPlace(f){
+  const wb = ed.isBoard(), pdf = ed.isPdfFile(f), go = own => { closeDialog(); ed.insertFile(f, own); };
+  openDialog(() => html`<${Dialog} title=${pdf ? 'Add a PDF' : 'Add a picture'} buttons=${[{label: 'Cancel'}]}>
+    <p class="mut" style="margin-top:-6px">${f.name}</p>
+    <div class="kinds">
+      <button class="kindt" onClick=${() => go(false)}><span class="kv here"><i></i></span><b>${wb ? 'On this whiteboard' : 'On this page'}</b><small>${pdf ? 'Every PDF page is placed as a picture you can move, resize and write on' : 'Move, resize and write on it'}</small></button>
+      <button class="kindt" onClick=${() => go(true)}><span class="kv own"><i></i></span><b>${pdf ? 'Each page as its own page' : 'As its own page'}</b><small>${pdf ? 'Added after this one, one page per PDF page' : 'A new page that is just this picture'}</small></button>
+    </div>
+  <//>`);
+}
+// drop or paste a picture or PDF while a notebook is open
+addEventListener('dragover', e => { if (app.view === 'editor' && !app.dialog && e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) e.preventDefault(); });
+addEventListener('drop', e => {
+  if (app.view !== 'editor' || app.dialog || !e.dataTransfer) return;
+  const f = [...e.dataTransfer.files].find(f => /^image\//.test(f.type) || ed.isPdfFile(f));
+  if (f){ e.preventDefault(); askPlace(f); }
+});
+addEventListener('paste', e => {
+  if (app.view !== 'editor' || app.dialog || ed.isTyping() || !e.clipboardData) return;
+  const f = [...e.clipboardData.files].find(f => /^image\//.test(f.type) || ed.isPdfFile(f));
+  if (f){ e.preventDefault(); askPlace(f); }
+});
 const pickRestore = filePicker('application/json,.json', f => restoreFlow(f));
 
 /* ---------- dialogs ---------- */
@@ -114,16 +137,38 @@ function NewNotebook(){
   const [title, setTitle] = useState('');
   const [cover, setCover] = useState(Object.keys(COVERS)[app.idx.notebooks.length % Object.keys(COVERS).length]);
   const [p, setP] = useState({tpl: 'lined', paper: 'white', land: false});
+  const [board, setBoard] = useState(null);
   const create = async () => {
-    try { const id = await D.createNotebook({title: title.trim(), cover, ...p}); closeDialog(); ed.openNotebook(id); }
+    try { const id = await D.createNotebook({title: title.trim(), cover, ...p, board}); closeDialog(); ed.openNotebook(id); }
     catch(e){ toast('Could not create the notebook. Is storage full?'); return false; }
   };
   return html`<${Dialog} title="New notebook" wide buttons=${[{label: 'Cancel'}, {label: 'Create', primary: true, action: create}]}>
     <${Field} label="Title"><input type="text" placeholder="e.g. Biology" value=${title} onInput=${e => setTitle(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter'){ e.preventDefault(); create(); } }}/><//>
     <${Field} label="Cover"><${Covers} value=${cover} onChange=${setCover}/><//>
-    <${PaperPicker} value=${p} onChange=${setP}/>
+    <${Field} label="Start with"><div class="seg">
+      <button class=${board ? '' : 'on'} onClick=${() => { setBoard(null); if (p.tpl === 'dotted') setP({...p, tpl: 'lined'}); }}>Pages, like a book</button>
+      <button class=${board ? 'on' : ''} onClick=${() => { setBoard(board || 'h'); if (p.tpl === 'lined') setP({...p, tpl: 'dotted'}); }}>A big whiteboard</button>
+    </div><//>
+    ${board && html`<${Field} label="Whiteboard size"><${BoardSizes} value=${board} onChange=${setBoard}/><//>`}
+    <${PaperPicker} value=${board ? {...p, land: true} : p} onChange=${v => setP({...v, land: board ? p.land : v.land})} orient=${!board}/>
   <//>`;
 }
+// size tiles drawn to scale against one A4 sheet, so "Giant" reads as giant
+function BoardSizes({value, onChange}){
+  return html`<div class="bsizes">${BOARDS.map(([k, n, w, hh], i) => html`<button class=${value === k ? 'on' : ''} onClick=${() => onChange(k)}>
+    <span class="bsz" style=${{width: w / 34 + 'px', height: hh / 34 + 'px'}}><i></i></span><b>${n}</b><small>${[4, 9, 16][i]} sheets of paper</small></button>`)}</div>`;
+}
+function ChooseKind({meta, res}){
+  const pick = b => { closeDialog(); res(b); };
+  return html`<${Dialog} title=${meta.title} buttons=${[{label: 'Cancel'}]}>
+    <p class="mut" style="margin-top:-6px">This notebook has pages and whiteboards. Which do you want to open?</p>
+    <div class="kinds">
+      <button class="kindt" onClick=${() => pick(false)}><span class="kv notes"><i></i><i></i><i></i></span><b>Notes</b><small>Flip through pages like a book</small></button>
+      <button class="kindt" onClick=${() => pick(true)}><span class="kv board"><i></i></span><b>Whiteboards</b><small>Big spaces you zoom and move around</small></button>
+    </div>
+  <//>`;
+}
+hooks.chooseKind = meta => new Promise(res => openDialog(() => html`<${ChooseKind} meta=${meta} res=${res}/>`));
 function ChangePaper({pg}){
   const [p, setP] = useState({tpl: pg.bg, paper: pg.paper});
   return html`<${Dialog} title="Change paper" wide buttons=${[{label: 'Cancel'}, {label: 'Apply', primary: true, action: () => ed.changePaper(pg, p)}]}>
@@ -131,11 +176,40 @@ function ChangePaper({pg}){
   <//>`;
 }
 function Shortcuts(){
-  const rows = [['P / H / E', 'Pen, highlighter, eraser'], ['L / V / T', 'Lasso, select, type'], ['S', 'Shapes on or off'], ['⌘Z / ⇧⌘Z', 'Undo / redo'], ['Two-finger double tap', 'Undo'], ['← / →', 'Previous / next page'], ['0', 'Fit page to screen'], ['Delete', 'Delete the selection'], ['⌘ + scroll, pinch', 'Zoom']];
+  const rows = [['P / H / E', 'Pen, highlighter, eraser'], ['L / V / T', 'Lasso, select, type'], ['S', 'Shapes on or off'], ['⌘Z / ⇧⌘Z', 'Undo / redo'], ['Two-finger double tap', 'Undo'], ['← / →', 'Previous / next page or whiteboard'], ['0', 'Fit page / show whole whiteboard'], ['⌘V', 'Paste a screenshot'], ['Delete', 'Delete the selection'], ['⌘ + scroll, pinch', 'Zoom']];
   return html`<${Dialog} title="Shortcuts" buttons=${[{label: 'Done', primary: true}]}>
     <dl class="keys">${rows.map(([k, v]) => html`<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`)}</dl>
   <//>`;
 }
+
+/* ---------- tutorial: shown on first start, again from Settings ---------- */
+const TOUR = [
+  ['pen', 'Welcome to Penly', ['Handwritten notes for school, made for iPad and Apple Pencil.', 'Everything is saved on this device as you write, and Penly works without internet.', 'This takes a minute. You can skip it and find it again in Settings.']],
+  ['add', 'Notebooks and folders', ['Tap New notebook. Choose pages like a book, or one big whiteboard.', 'Make folders, and folders inside folders. Tap the arrow next to a folder to fold it away.', 'Drag a notebook onto a folder to file it. Star the ones you use most.']],
+  ['page', 'Notes or whiteboards', ['A notebook can hold both. When it has both, Penly asks which to open.', 'The Notes | Whiteboard switch at the top changes between them. The arrows only flip through the kind you are in.', 'Whiteboards come in Large, Huge and Giant. The small map in the corner shows where you are: tap or drag it to jump.']],
+  ['pen', 'Writing', ['Pencil writes. One finger scrolls, two fingers pinch to zoom.', 'Tap two fingers twice to undo. Want to draw with your finger? Turn it on in the ⋯ menu.', 'Pick pen type, colour and size in the bar. Press harder for thicker lines, or turn pressure off.']],
+  ['lasso', 'Tools', ['Highlighter goes under your ink. Eraser removes whole lines it touches.', 'Lasso circles handwriting to move, recolour or delete it. Select moves and resizes text boxes and pictures.', 'Shapes makes lines, boxes and circles snap clean.']],
+  ['type', 'Typing and formulas', ['The T tool types with a keyboard. Tap where the text should go.', 'Choose font, size and colour. Math mode turns x^2 into x², and Chemistry mode turns H2O into H₂O.']],
+  ['add', 'Pictures and PDFs', ['Tap + and choose Picture or PDF. Each time, you decide: put it on this page or whiteboard, or make it its own page.', 'You can also drag in or paste a screenshot.', 'To turn a whole PDF into a notebook, use Import PDF in the library, or drop the PDF onto the library.']],
+  ['search', 'Find things and plan', ['Search finds notebook names, typed text and text inside PDFs.', 'Add tests and assignments from a notebook\'s ⋯ menu so Penly can remind you what is coming up.']],
+  ['gear', 'Keep your notes safe', ['Deleted notebooks stay in Recently deleted for ' + TRASH_DAYS + ' days.', 'Save a backup now and then (Backup in the library). If Safari\'s data is cleared, a backup is the only way back.', 'Settings changes colours, fonts, sizes and the toolbar. Have fun!']]
+];
+function Tour(){
+  const [i, setI] = useState(0), [icon, title, lines] = TOUR[i], last = i === TOUR.length - 1;
+  const done = () => { lsSet('penly:tour', '1'); closeDialog(); };
+  return html`<div class="mbox tour" role="dialog" aria-modal="true" aria-label=${title}>
+    <div class="tart" key=${i}>${svg(ICONS[icon])}</div>
+    <h3>${title}</h3>
+    <ul>${lines.map(l => html`<li>${l}</li>`)}</ul>
+    <div class="tdots" aria-label=${'Step ' + (i + 1) + ' of ' + TOUR.length}>${TOUR.map((_, k) => html`<button class=${k === i ? 'on' : ''} aria-label=${'Step ' + (k + 1)} onClick=${() => setI(k)}></button>`)}</div>
+    <div class="mfoot">
+      ${!last && html`<button class="btn" style="margin-right:auto" onClick=${done}>Skip</button>`}
+      ${i > 0 && html`<button class="btn" onClick=${() => setI(i - 1)}>Back</button>`}
+      <button class="btn pri" onClick=${() => last ? done() : setI(i + 1)}>${last ? 'Start writing' : 'Next'}</button>
+    </div>
+  </div>`;
+}
+export const openTour = () => openDialog(() => html`<${Tour}/>`);
 
 /* ---------- pop-up menu ---------- */
 function Menu(){
@@ -317,7 +391,7 @@ function Settings(){
     <${Field} label="Colour around the page"><${Dots} k="deskc" map=${DESKS}/><//>
     <label class="chk"><input type="checkbox" checked=${ed.pressure} onChange=${ed.togglePressure}/>Pencil pressure changes line width</label>
     <label class="chk"><input type="checkbox" checked=${ed.finger} onChange=${ed.toggleFinger}/>Draw with finger (two fingers scroll)</label>
-    <p class="mut small" style="margin-top:18px">${used != null ? 'Penly uses ' + fmtBytes(used) + ' on this device. ' : ''}<button class="linkb" onClick=${() => openDialog(() => html`<${Shortcuts}/>`)}>Keyboard shortcuts</button></p>
+    <p class="mut small" style="margin-top:18px">${used != null ? 'Penly uses ' + fmtBytes(used) + ' on this device. ' : ''}<button class="linkb" onClick=${() => openDialog(() => html`<${Shortcuts}/>`)}>Keyboard shortcuts</button> · <button class="linkb" onClick=${openTour}>Show the tutorial again</button></p>
   <//>`;
 }
 const openSettings = () => openDialog(() => html`<${Settings}/>`);
@@ -594,15 +668,15 @@ class Stage extends Component {
   componentWillUnmount(){ ed.detach(); }
   render(){ return html`<div id="stage"></div>`; }
 }
-function Thumb({pg, i, on}){
+function Thumb({pg, i, n, on}){
   const ref = useRef(), btn = useRef();
   useLayoutEffect(() => { ed.drawThumb(pg, ref.current); }, [pg, pg.bg, pg.paper, ed.sideVer]);
   useEffect(() => { if (on && btn.current) btn.current.scrollIntoView({block: 'nearest'}); }, [on]);
-  return html`<button ref=${btn} class=${'th' + (on ? ' on' : '')} data-id=${pg.id} onClick=${() => ed.gotoPage(i)} aria-label=${'Page ' + (i + 1)}>
-    <canvas ref=${ref} width="240" height=${Math.round(240 * pg.h / pg.w)}></canvas><span>${i + 1}</span></button>`;
+  return html`<button ref=${btn} class=${'th' + (on ? ' on' : '')} data-id=${pg.id} onClick=${() => ed.gotoPage(i)} aria-label=${(pg.wb ? 'Whiteboard ' : 'Page ') + n}>
+    <canvas ref=${ref} width="240" height=${Math.round(240 * pg.h / pg.w)}></canvas><span>${n}</span></button>`;
 }
 function Side(){
-  return html`<aside id="side">${ed.NBD.pages.map((pg, i) => html`<${Thumb} key=${pg.id} pg=${pg} i=${i} on=${i === ed.pi}/>`)}</aside>`;
+  return html`<aside id="side">${ed.kindPages().map((i, k) => html`<${Thumb} key=${ed.NBD.pages[i].id} pg=${ed.NBD.pages[i]} i=${i} n=${k + 1} on=${i === ed.pi}/>`)}</aside>`;
 }
 function Tools(){
   const t = ed.tool, TS = ed.TS;
@@ -627,46 +701,54 @@ function Tools(){
   return html`<div class="bar bar2" id="tools">${out}</div>`;
 }
 function pageMenu(anchor){
-  const pg = ed.curPg(), n = ed.NBD.pages.length, pi = ed.pi;
+  const pg = ed.curPg(), n = ed.NBD.pages.length, wb = ed.isBoard(), word = wb ? 'whiteboard' : 'page';
+  const num = ed.kindPages().indexOf(ed.pi) + 1;
   showMenu(anchor, [
-    {title: 'Add a page after this one'},
+    {title: wb ? 'Add a whiteboard this size' : 'Add a page after this one'},
     ...TEMPLATES.map(([k, name]) => ({label: name, action: () => ed.insertPage(ed.newPageLike(k))})),
     {sep: true},
-    {label: 'Duplicate page', action: ed.duplicatePage},
+    {label: 'Duplicate ' + word, action: ed.duplicatePage},
     {label: 'Change paper…', disabled: pg.pdf != null, action: () => openDialog(() => html`<${ChangePaper} pg=${pg}/>`)},
-    {label: 'Move page earlier', disabled: pi === 0, action: () => ed.movePage(-1)},
-    {label: 'Move page later', disabled: pi >= n - 1, action: () => ed.movePage(1)},
+    {label: 'Move ' + word + ' earlier', disabled: !ed.canStep(-1), action: () => ed.movePage(-1)},
+    {label: 'Move ' + word + ' later', disabled: !ed.canStep(1), action: () => ed.movePage(1)},
     {sep: true},
-    {label: 'Delete page', danger: true, disabled: n < 2, action: () => confirmBox('Delete this page?', 'Page ' + (pi + 1) + ' and everything on it will be deleted. You can undo right after.', 'Delete page', ed.deletePage)}
+    {label: 'Delete ' + word, danger: true, disabled: n < 2, action: () => confirmBox('Delete this ' + word + '?', (wb ? 'Whiteboard ' : 'Page ') + num + ' and everything on it will be deleted. You can undo right after.', 'Delete ' + word, ed.deletePage)}
   ]);
 }
 function Editor(){
   const NB = ed.NB, NBD = ed.NBD;
   if (!NB || !NBD) return null;
-  const ne = D.nextEvent(NB.id);
+  const ne = D.nextEvent(NB.id), wb = ed.isBoard(), list = ed.kindPages();
+  const toBoards = e => ed.hasKind(true) ? ed.switchKind(true) : showMenu(e.currentTarget, [{title: 'New whiteboard'}, ...BOARDS.map(([k, n], i) => ({label: n + ' (' + [4, 9, 16][i] + ' sheets of paper)', action: () => ed.switchKind(true, k)}))]);
   const btn = (k, title, fn, dis, pressed) => html`<button class="ib" title=${title} aria-label=${title} disabled=${!!dis} aria-pressed=${pressed == null ? undefined : String(pressed)} onClick=${fn}>${svg(ICONS[k])}</button>`;
   return html`<div id="ed">
     <div class="bar bar1">
-      <button class="back" onClick=${ed.closeNotebook}>${svg(ICONS.back)}Library</button>
-      ${btn('side', 'Pages', ed.toggleSide, false, ed.sideOpen)}
+      <button class="back" aria-label="Library" onClick=${ed.closeNotebook}>${svg(ICONS.back)}<span>Library</span></button>
+      ${btn('side', wb ? 'Whiteboards' : 'Pages', ed.toggleSide, false, ed.sideOpen)}
+      <div class="seg kindsw" role="group" aria-label="Notes or whiteboards">
+        <button class=${wb ? '' : 'on'} aria-pressed=${String(!wb)} onClick=${() => ed.switchKind(false)}>Notes</button>
+        <button class=${wb ? 'on' : ''} aria-pressed=${String(wb)} onClick=${toBoards}><span class="lg">Whiteboard</span><span class="sm">Board</span></button>
+      </div>
       <div class="mid">
-        ${btn('back', 'Previous page', () => ed.gotoPage(ed.pi - 1), ed.pi === 0)}
-        <div class="ttl"><b>${NB.title}</b><small>Page ${ed.pi + 1} of ${NBD.pages.length}${ne ? ' · ' + EV_TYPES[ne.type].n + ' ' + relDay(ne.date) : ''}</small></div>
-        ${btn('next', 'Next page', () => ed.gotoPage(ed.pi + 1), ed.pi >= NBD.pages.length - 1)}
+        ${btn('back', wb ? 'Previous whiteboard' : 'Previous page', () => ed.stepPage(-1), !ed.canStep(-1))}
+        <div class="ttl"><b>${NB.title}</b><small>${wb ? 'Whiteboard' : 'Page'} ${list.indexOf(ed.pi) + 1} of ${list.length}${ne ? ' · ' + EV_TYPES[ne.type].n + ' ' + relDay(ne.date) : ''}</small></div>
+        ${btn('next', wb ? 'Next whiteboard' : 'Next page', () => ed.stepPage(1), !ed.canStep(1))}
       </div>
       <span id="status" class=${ed.status === 'Not saved' ? 'bad' : ''}>${ed.status}</span>
       ${btn('undo', 'Undo (⌘Z)', ed.undo, !ed.canUndo())}
       ${btn('redo', 'Redo (⇧⌘Z)', ed.redo, !ed.canRedo())}
       ${btn('add', 'Insert', e => showMenu(e.currentTarget, [
         {label: 'Text box (keyboard)', action: ed.addTextBox},
-        {label: 'Photo', action: pickImage},
-        {label: 'New page after this one', action: () => ed.insertPage(ed.newPageLike(ed.curPg().pdf != null ? 'lined' : ed.curPg().bg))}
+        {label: 'Picture or PDF…', action: pickMedia},
+        {label: wb ? 'New whiteboard this size' : 'New page after this one', action: () => ed.insertPage(ed.newPageLike(ed.curPg().pdf != null ? 'lined' : ed.curPg().bg))},
+        {title: 'New whiteboard'},
+        ...BOARDS.map(([k, n], i) => ({label: n + ' (' + [4, 9, 16][i] + ' sheets of paper)', action: () => ed.insertPage(ed.newBoard(k))}))
       ]))}
-      ${btn('page', 'Page', e => pageMenu(e.currentTarget))}
+      ${btn('page', wb ? 'Whiteboard' : 'Page', e => pageMenu(e.currentTarget))}
       ${btn('dots', 'More', e => showMenu(e.currentTarget, [
         {label: 'Draw with finger', checked: ed.finger, action: ed.toggleFinger},
         {label: 'Pencil pressure', checked: ed.pressure, action: ed.togglePressure},
-        {label: 'Fit page to screen', hint: '0', action: ed.fitAndRender},
+        {label: wb ? 'Show whole whiteboard' : 'Fit page to screen', hint: '0', action: ed.fitAndRender},
         {sep: true},
         {label: 'Add test or assignment…', action: () => openEvent(null, {nb: NB.id})},
         {label: 'Export as PDF', action: ed.exportPdf},
@@ -700,6 +782,8 @@ addEventListener('drop', e => {
 /* ---------- root ---------- */
 export function App(){
   useApp();
+  // first time in the library: show the tutorial once
+  useEffect(() => { if (app.view === 'lib' && !app.dialog && !lsGet('penly:tour')){ lsSet('penly:tour', '1'); openTour(); } }, [app.view]);
   return html`
     ${app.view === 'boot' && html`<div class="boot"><b>Penly</b></div>`}
     ${app.view === 'who' && html`<${Who}/>`}

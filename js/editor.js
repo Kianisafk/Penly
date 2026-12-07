@@ -1,7 +1,7 @@
 // The notebook editor engine: pages, saving, undo, camera, pen input and typing.
 // Canvas work stays imperative for speed; the toolbars (ui.js) read the exported state.
 import {app, refresh, toast, hideToast, showMenu, closeMenu} from './app.js';
-import {uid, A4, PAPERS, PEN_COLORS, HL_COLORS, SIZES, FONTS, safeName, lsJson, lsSet} from './util.js';
+import {uid, A4, BOARDS, PAPERS, PEN_COLORS, HL_COLORS, SIZES, FONTS, safeName, lsJson, lsSet} from './util.js';
 import {S, dget, dset, ddel, uploadAsset, storeError, saveFile} from './store.js';
 import {hooks, bbox, drawStroke, cloneStroke, moveStroke, snapShape, getImg, fitText, measureCtx, wrapLines, textFont, inkColor, pdfBitmap, pdfDocs, clearPdfCache, drawPage} from './ink.js';
 import {pkey, saveIndex, updateTextIndex, pageText} from './data.js';
@@ -78,6 +78,7 @@ const dirty = new Set();
 let saveT = null, saveChain = Promise.resolve();
 function setStatus(t){ if (status !== t){ status = t; refresh(); } }
 function markDirty(pg){
+  if (pg.wb && pg === curPg() && !miniT) miniT = setTimeout(updateMini, 500);
   dirty.add(pg.id); if (NB) NB._changed = true; setStatus('Saving…');
   clearTimeout(saveT); saveT = setTimeout(flushSave, 900);
 }
@@ -122,7 +123,8 @@ export function undo(){ if (!curC()) return; if (typing) commitTyping(); const h
 export function redo(){ if (!curC()) return; if (typing) commitTyping(); const h = H(); if (!h.r.length) return; h.u.push(snapshot()); restoreSnap(h.r.pop()); }
 
 /* ---------- canvases and camera ---------- */
-let stage = null, cvB, cvL, bctx, lctx, abar, typer, fbar, ro = null, stageRect = null;
+let stage = null, cvB, cvL, bctx, lctx, abar, typer, fbar, mini = null, ro = null, stageRect = null;
+const miniCv = document.createElement('canvas'); let miniT = 0, miniAcc = '#3b6fe0';
 let attachWait = [];
 let cam = {x: 0, y: 0, s: 1}, minS = .1, maxS = 8, lastW = 0;
 let dpr = Math.min(window.devicePixelRatio || 1, 3), desk = '#e7e9ed';
@@ -146,7 +148,19 @@ export function attach(el){
   fbar = document.createElement('div'); fbar.id = 'fbar'; fbar.hidden = true;
   fbar.addEventListener('pointerdown', e => { fbarTouch = performance.now(); e.stopPropagation(); if (e.target.closest('button')) e.preventDefault(); });
   fbar.addEventListener('mousedown', e => e.preventDefault());
-  stage.append(cvB, cvL, abar, typer, fbar);
+  // whiteboard overview: tap or drag on it to jump there
+  mini = document.createElement('canvas'); mini.id = 'mini'; mini.hidden = true; mini.setAttribute('aria-label', 'Whiteboard overview');
+  let miniId = null;
+  const miniGo = e => {
+    const pg = curPg(); if (!pg || !pg.wb) return;
+    const r = mini.getBoundingClientRect(), k = pg.w / r.width;
+    cam.x = stage.clientWidth / 2 - (e.clientX - r.left) * k * cam.s; cam.y = stage.clientHeight / 2 - (e.clientY - r.top) * k * cam.s;
+    clampCam(); requestRender(true);
+  };
+  mini.addEventListener('pointerdown', e => { e.stopPropagation(); if (typing) commitTyping(); miniId = e.pointerId; capture(mini, e); miniGo(e); });
+  mini.addEventListener('pointermove', e => { e.stopPropagation(); if (miniId === e.pointerId) miniGo(e); });
+  for (const t of ['pointerup', 'pointercancel']) mini.addEventListener(t, e => { e.stopPropagation(); if (miniId === e.pointerId) miniId = null; });
+  stage.append(cvB, cvL, mini, abar, typer, fbar);
   stage.addEventListener('pointerdown', onDown);
   stage.addEventListener('pointermove', onMove);
   stage.addEventListener('pointerup', onEnd);
@@ -163,7 +177,7 @@ export function attach(el){
 }
 export function detach(){
   if (ro) ro.disconnect();
-  ro = null; stage = null; viewSnap = null; gesture = null; act = null; live = null; typing = null; script = null;
+  ro = null; stage = null; mini = null; clearTimeout(miniT); miniT = 0; viewSnap = null; gesture = null; act = null; live = null; typing = null; script = null;
   touches.clear();
   if (rafId) cancelAnimationFrame(rafId); rafId = 0;
 }
@@ -176,12 +190,19 @@ function sizeCanvases(){
   if (Math.abs(W - lastW) > 1){ lastW = W; fit(); }
   requestRender(true);
 }
-export function fit(){
+// all: show the whole whiteboard; otherwise a whiteboard opens at normal writing size, top-left corner
+export function fit(all){
   const pg = curPg(); if (!pg || !stage) return;
+  if (pg.wb){
+    const W = stage.clientWidth, Hh = stage.clientHeight, whole = Math.max(.02, Math.min((W - 48) / pg.w, (Hh - 48) / pg.h));
+    const write = Math.min(1.2, (W - 48) / A4.w), s = all ? whole : Math.max(whole, write);
+    cam = all ? {s, x: (W - pg.w * s) / 2, y: (Hh - pg.h * s) / 2} : {s, x: 24, y: 24};
+    minS = whole * .8; maxS = Math.max(s, write) * 6; return;
+  }
   const W = stage.clientWidth, s = Math.max(.05, (W - 48) / pg.w);
   cam = {s, x: (W - pg.w * s) / 2, y: 24}; minS = s * .5; maxS = s * 6;
 }
-export function fitAndRender(){ fit(); requestRender(true); }
+export function fitAndRender(){ fit(true); requestRender(true); }
 function clampCam(){
   const pg = curPg(); if (!pg || !stage) return;
   const W = stage.clientWidth, Hh = stage.clientHeight, pw = pg.w * cam.s, ph = pg.h * cam.s;
@@ -195,8 +216,29 @@ export function requestRender(base){
   if (!rafId && stage) rafId = requestAnimationFrame(() => {
     rafId = 0; if (!stage) return;
     if (viewSnap) drawSnap(); else if (needBase){ needBase = false; renderBase(); }
-    renderLive();
+    renderLive(); drawMiniView();
   });
+}
+function updateMini(){
+  clearTimeout(miniT); miniT = 0;
+  if (!mini) return;
+  const pg = curPg(); mini.hidden = !(pg && pg.wb); if (mini.hidden) return;
+  const w = 180, h = Math.round(w * pg.h / pg.w), d = Math.min(dpr, 2), k = d * w / pg.w;
+  miniCv.width = mini.width = Math.round(w * d); miniCv.height = mini.height = Math.round(h * d);
+  mini.style.width = w + 'px'; mini.style.height = h + 'px';
+  miniAcc = getComputedStyle(stage).getPropertyValue('--acc').trim() || '#3b6fe0';
+  const x = miniCv.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); drawPage(x, pg, contents[pg.id]);
+  drawMiniView();
+}
+// the overview plus a box showing which part of the whiteboard is on screen
+function drawMiniView(){
+  const pg = curPg(); if (!mini || mini.hidden || !pg || !pg.wb) return;
+  const x = mini.getContext('2d'), k = mini.width / pg.w;
+  const [x0, y0] = toPage(0, 0), [x1, y1] = toPage(stage.clientWidth, stage.clientHeight);
+  x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(miniCv, 0, 0);
+  x.fillStyle = 'rgba(0,0,0,.18)'; x.beginPath(); x.rect(0, 0, mini.width, mini.height);
+  x.rect(x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k); x.fill('evenodd');
+  x.strokeStyle = miniAcc; x.lineWidth = 2 * Math.min(dpr, 2); x.strokeRect(x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k);
 }
 function renderBase(){
   const W = stage.clientWidth, Hh = stage.clientHeight;
@@ -330,6 +372,8 @@ function buildAbar(){
 const touches = new Map();
 let gesture = null, act = null, penBusyUntil = 0, dragging = false, tapInfo = null, lastTwoTap = 0;
 const rel = e => { const r = stageRect || (stageRect = stage.getBoundingClientRect()); return [e.clientX - r.left, e.clientY - r.top]; };
+// capture can throw if the browser already let go of the pointer; never let that drop a stroke
+const capture = (el, e) => { try { el.setPointerCapture(e.pointerId); } catch(_){} };
 const isNav = e => e.pointerType === 'touch' && !finger;
 function onDown(e){
   if (!curPg() || !curC()) return;
@@ -345,13 +389,13 @@ function onDown(e){
   }
   if (isNav(e) || (e.pointerType === 'touch' && touches.size)){
     if (!touches.size) tapInfo = {t: performance.now(), max: 0, moved: 0, start: new Map()};
-    touches.set(e.pointerId, rel(e)); stage.setPointerCapture(e.pointerId);
+    touches.set(e.pointerId, rel(e)); capture(stage, e);
     if (tapInfo){ tapInfo.start.set(e.pointerId, rel(e)); tapInfo.max = Math.max(tapInfo.max, touches.size); }
     startGesture(); return;
   }
   if (act) return;
   if (e.button > 0) return;
-  stage.setPointerCapture(e.pointerId);
+  capture(stage, e);
   beginAction(e);
 }
 function onMove(e){
@@ -723,6 +767,27 @@ export function togglePressure(){ pressure = !pressure; savePrefs(); refresh(); 
 export function setToolSize(i){ TS[tool].z = i; savePrefs(); refresh(); }
 export function setPenKind(k){ TS.pen.k = k; savePrefs(); refresh(); }
 
+/* ---------- notes vs whiteboards: a page with wb:1 is a whiteboard; arrows only flip through pages of one kind ---------- */
+export const isBoard = () => !!(curPg() && curPg().wb);
+const sameKind = (pg, b) => !!pg.wb === b;
+export const kindPages = () => NBD ? NBD.pages.map((p, i) => i).filter(i => sameKind(NBD.pages[i], isBoard())) : [];
+function stepIndex(d){ const b = isBoard(); for (let j = pi + d; NBD && j >= 0 && j < NBD.pages.length; j += d) if (sameKind(NBD.pages[j], b)) return j; return -1; }
+export const canStep = d => stepIndex(d) >= 0;
+export const stepPage = d => { const j = stepIndex(d); if (j >= 0) gotoPage(j); };
+let lastOf = {};   // id of the last page you were on, per kind (ids, because positions shift when pages are added)
+export function newBoard(key){
+  const b = BOARDS.find(x => x[0] === key) || BOARDS[0], cur = curPg();
+  return {id: uid(), bg: cur && cur.wb ? cur.bg : 'dotted', pdf: null, paper: cur && cur.pdf == null ? cur.paper : 'white', w: b[2], h: b[3], wb: 1};
+}
+// size: whiteboard size key, used when the notebook has no whiteboard yet
+export function switchKind(b, size){
+  if (!NBD || isBoard() === b) return;
+  const k = NBD.pages.findIndex(p => p.id === lastOf[b]), j = k >= 0 ? k : NBD.pages.findIndex(p => sameKind(p, b));
+  if (j >= 0) return gotoPage(j);
+  return insertPage(b ? newBoard(size) : {id: uid(), bg: 'lined', pdf: null, paper: 'white', w: A4.w, h: A4.h});
+}
+export const hasKind = b => !!NBD && NBD.pages.some(p => sameKind(p, b));
+
 /* ---------- open, navigate, pages ---------- */
 export async function openNotebook(id, opts){
   opts = opts || {};
@@ -732,7 +797,13 @@ export async function openNotebook(id, opts){
   try { d = await dget('nb_' + id); } catch(e){ toast('Could not open this notebook.'); return; }
   if (!d || !d.pages || !d.pages.length){ toast('This notebook could not be loaded.'); return; }
   hideToast();
-  NB = meta; NBD = d; pi = 0; lastW = 0; clearSel(); live = null; act = null;
+  const explicit = opts.pdfPage != null || opts.pageId || opts.page != null;
+  let want = opts.board;
+  // notebook with both notes and whiteboards: ask which to open
+  if (!explicit && want == null && d.pages.some(p => p.wb) && d.pages.some(p => !p.wb) && hooks.chooseKind){
+    want = await hooks.chooseKind(meta); if (want == null) return;
+  }
+  NB = meta; NBD = d; pi = 0; lastOf = {}; lastW = 0; clearSel(); live = null; act = null;
   status = S.mode === 'memory' ? 'Not saved' : '';
   let k = -1;
   if (opts.pdfPage != null) k = NBD.pages.findIndex(p => p.pdf === opts.pdfPage);
@@ -740,6 +811,7 @@ export async function openNotebook(id, opts){
   else if (opts.page != null) k = opts.page;
   else k = meta.last || 0;   // reopen where you left off
   pi = Math.max(0, Math.min(k, NBD.pages.length - 1));
+  if (want != null && !sameKind(NBD.pages[pi], want)) pi = Math.max(0, NBD.pages.findIndex(p => sameKind(p, want)));
   app.view = 'editor'; app.menu = null; refresh();
   await whenAttached();
   if (NB !== meta) return;
@@ -751,12 +823,12 @@ export async function gotoPage(i, force){
   if (!NBD || i < 0 || i >= NBD.pages.length || (i === pi && !force)) return;
   if (typing) commitTyping();
   if (act){ act = null; live = null; pred = null; }
-  const prev = curPg(); if (prev && i !== pi) refreshThumb(prev);
+  const prev = curPg(); if (prev && i !== pi){ refreshThumb(prev); lastOf[!!prev.wb] = prev.id; }
   pi = i; clearSel(); refresh();
   const pg = curPg();
   await loadPage(NB.id, pg);
   if (curPg() !== pg || !stage) return;
-  lastW = stage.clientWidth; fit(); requestRender(true); refresh();
+  lastW = stage.clientWidth; fit(); requestRender(true); updateMini(); refresh();
   const nx = NBD.pages[i + 1]; if (nx) loadPage(NB.id, nx).catch(() => {});
 }
 export async function closeNotebook(){
@@ -774,7 +846,7 @@ export async function closeNotebook(){
 export function renameNotebook(v){ if (!NB) return; NB.title = v; saveIndex(); refresh(); }
 export function newPageLike(tpl){
   const cur = curPg();
-  const base = cur.pdf != null ? {paper: 'white', w: A4.w, h: A4.h} : {paper: cur.paper, w: cur.w, h: cur.h};
+  const base = cur.pdf != null ? {paper: 'white', w: A4.w, h: A4.h} : {paper: cur.paper, w: cur.w, h: cur.h, ...(cur.wb ? {wb: 1} : {})};
   return {id: uid(), bg: tpl, pdf: null, ...base};
 }
 function bumpSide(){ sideVer++; refresh(); }
@@ -801,8 +873,11 @@ export async function deletePage(){
   for (let i = 0; i < parts; i++) ddel(pkey(NB.id, pg.id, i)).catch(() => {});
   updateTextIndex(NB.id, pg.id, '');
   delete contents[pg.id];
-  const to = Math.min(at, NBD.pages.length - 1); pi = -1; bumpSide(); gotoPage(to, true);
-  if (c) toast('Page ' + (at + 1) + ' deleted', {action: {label: 'Undo', fn: async () => {
+  // stay with the same kind (notes or whiteboards) if there is one left
+  const same = NBD.pages.map((p, i) => i).filter(i => sameKind(NBD.pages[i], !!pg.wb));
+  const to = same.length ? (same.find(i => i >= at) ?? same[same.length - 1]) : Math.min(at, NBD.pages.length - 1);
+  pi = -1; bumpSide(); gotoPage(to, true);
+  if (c) toast((pg.wb ? 'Whiteboard' : 'Page') + ' deleted', {action: {label: 'Undo', fn: async () => {
     if (NB !== nb || NBD !== nbd){ toast('Open the notebook again to keep working.'); return; }
     const k = Math.min(at, NBD.pages.length);
     NBD.pages.splice(k, 0, pg);
@@ -811,36 +886,84 @@ export async function deletePage(){
   }}});
 }
 export async function movePage(d){
-  const j = pi + d; if (j < 0 || j >= NBD.pages.length) return;
+  const j = stepIndex(d); if (j < 0) return;
   const a = NBD.pages; [a[pi], a[j]] = [a[j], a[pi]]; pi = j; NB._changed = true;
   await saveNbDoc(); bumpSide();
 }
 export async function changePaper(pg, v){
   pg.bg = v.tpl; pg.paper = v.paper; NB._changed = true;
-  await saveNbDoc(); requestRender(true); refreshThumb(pg); bumpSide();
+  await saveNbDoc(); requestRender(true); updateMini(); refreshThumb(pg); bumpSide();
 }
 
-/* photos */
-export async function insertImage(file){
-  if (!curC()) return;
-  toast('Adding photo…', {sticky: true});
-  try {
+/* photos and PDFs: every picture or PDF page becomes an image you can move and resize */
+export const isPdfFile = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+const jpeg = cv => new Promise((r, no) => cv.toBlob(b => b ? r(b) : no(new Error('encode')), 'image/jpeg', .86));
+// returns [{asset, w, h}]: w and h in page units (a PDF page keeps its paper size)
+async function fileImages(file){
+  const out = [];
+  if (isPdfFile(file)){
+    if (!window.pdfjsLib) throw new Error('nopdf');
+    const doc = await pdfjsLib.getDocument({data: new Uint8Array(await file.arrayBuffer())}).promise;
+    try {
+      if (doc.numPages > 100) throw new Error('big');
+      for (let i = 1; i <= doc.numPages; i++){
+        const p = await doc.getPage(i), vp1 = p.getViewport({scale: 1});
+        const vp = p.getViewport({scale: Math.min(2.5, 1800 / Math.max(vp1.width, vp1.height))});
+        const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+        const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height);
+        await p.render({canvasContext: x, viewport: vp}).promise;
+        out.push({asset: await uploadAsset(await jpeg(cv)), w: vp1.width, h: vp1.height}); cv.width = 0;
+        if (doc.numPages > 1) toast('Adding PDF… page ' + i + ' of ' + doc.numPages, {sticky: true});
+      }
+    } finally { doc.destroy(); }
+  } else {
     const bmp = await createImageBitmap(file);
     const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
     const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
     cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
     if (bmp.close) bmp.close();
-    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .86));
-    if (!blob) throw new Error('encode');
-    const asset = await uploadAsset(blob);
-    const pg = curPg(), c = curC(); if (!c) return;
-    const s = snapshot(), sc = Math.min(pg.w * .6 / cv.width, pg.h * .5 / cv.height, 1);
-    const w = cv.width * sc, h = cv.height * sc;
-    const [cx, cy] = toPage(stage.clientWidth / 2, stage.clientHeight / 2);
-    const e = {id: uid(), type: 'img', asset, w, h, x: Math.max(0, Math.min(pg.w - w, cx - w / 2)), y: Math.max(0, Math.min(pg.h - h, cy - h / 2))};
-    c.elements = c.elements.concat([e]); tool = 'select'; selEl = e.id;
-    commitHistory(s); requestRender(true); hideToast();
-  } catch(e){ toast('Could not add the photo.'); }
+    out.push({asset: await uploadAsset(await jpeg(cv)), w: cv.width, h: cv.height});
+  }
+  return out;
+}
+// own: each picture / PDF page becomes its own new page; otherwise it goes on the page or whiteboard you're on
+export async function insertFile(file, own){
+  const pg0 = curPg(); if (!curC() || !pg0) return;
+  if (typing) commitTyping();
+  toast(isPdfFile(file) ? 'Adding PDF…' : 'Adding picture…', {sticky: true});
+  let items;
+  try { items = await fileImages(file); }
+  catch(e){ toast(e.message === 'big' ? 'That PDF has over 100 pages. Use "Import PDF" in the library to make it its own notebook.' : e.message === 'nopdf' ? 'The PDF reader failed to load. Check your connection and reload.' : 'Could not add that file.'); return; }
+  if (curPg() !== pg0){ toast('Stay on the page while it is added. Try again.'); return; }
+  if (own){
+    await flushSave();
+    const pages = items.map(it => {
+      const k = isPdfFile(file) ? 1 : 842 / Math.max(it.w, it.h), w = Math.round(it.w * k * 10) / 10, h = Math.round(it.h * k * 10) / 10;
+      const pg = {id: uid(), bg: 'blank', pdf: null, paper: 'white', w, h};
+      contents[pg.id] = {strokes: [], elements: [{id: uid(), type: 'img', asset: it.asset, x: 0, y: 0, w, h}], _parts: 1, _last: [], _tt: ''};
+      return pg;
+    });
+    NBD.pages.splice(pi + 1, 0, ...pages); NB._changed = true;
+    await saveNbDoc(); pages.forEach(markDirty); bumpSide();
+    toast(pages.length === 1 ? 'Added as a new page' : 'Added as ' + pages.length + ' new pages');
+    await gotoPage(pi + 1);
+    return;
+  }
+  const pg = curPg(), c = curC(), s = snapshot();
+  const vw = stage.clientWidth / cam.s, vh = stage.clientHeight / cam.s, [vx0, vy0] = toPage(0, 0);
+  // lay the pictures out in rows as wide as the page, then move the whole block next to where you're looking
+  let x = 0, y = 0, rowH = 0, bw = 0;
+  const els = items.map(it => {
+    const sc = Math.min(1, pg.w * .6 / it.w, pg.h * .6 / it.h, vw * .8 / it.w, vh * .8 / it.h), w = it.w * sc, h = it.h * sc;
+    if (x && x + w > pg.w - 16){ x = 0; y += rowH + 16; rowH = 0; }
+    const e = {id: uid(), type: 'img', asset: it.asset, w, h, x, y};
+    x += w + 16; rowH = Math.max(rowH, h); bw = Math.max(bw, x - 16); return e;
+  });
+  const ox = Math.max(8, Math.min(pg.w - bw - 8, vx0 + 16)), oy = Math.max(8, Math.min(pg.h - (y + rowH) - 8, vy0 + 16));
+  for (const e of els){ e.x = Math.max(0, Math.min(pg.w - e.w, e.x + ox)); e.y = Math.max(0, Math.min(pg.h - e.h, e.y + oy)); }
+  if (els.length === 1){ const e = els[0], [cx, cy] = toPage(stage.clientWidth / 2, stage.clientHeight / 2); e.x = Math.max(0, Math.min(pg.w - e.w, cx - e.w / 2)); e.y = Math.max(0, Math.min(pg.h - e.h, cy - e.h / 2)); }
+  c.elements = c.elements.concat(els); tool = 'select'; selEl = els.length === 1 ? els[0].id : null;
+  commitHistory(s); requestRender(true); hideToast();
 }
 
 /* sidebar thumbnails */
@@ -873,8 +996,9 @@ export async function exportPdf(){
       const c = await loadPage(nb.id, pg);
       if (pg.pdf != null) await pdfBitmap(nb.id, nbd.pdf, pg, pg.w * 2.5);
       for (const e of c.elements) if (e.type === 'img') await getImg(e.asset)._ready;
-      const cv = document.createElement('canvas'); cv.width = Math.round(pg.w * 2.5); cv.height = Math.round(pg.h * 2.5);
-      const x = cv.getContext('2d'); x.scale(2.5, 2.5); drawPage(x, pg, c);
+      const sc = Math.min(2.5, Math.sqrt(12e6 / (pg.w * pg.h)));   // iPad refuses canvases over ~16 million pixels
+      const cv = document.createElement('canvas'); cv.width = Math.round(pg.w * sc); cv.height = Math.round(pg.h * sc);
+      const x = cv.getContext('2d'); x.scale(sc, sc); drawPage(x, pg, c);
       const o = pg.w > pg.h ? 'landscape' : 'portrait';
       if (!doc) doc = new jsPDF({unit: 'pt', format: [pg.w, pg.h], orientation: o}); else doc.addPage([pg.w, pg.h], o);
       doc.addImage(cv.toDataURL('image/jpeg', .9), 'JPEG', 0, 0, pg.w, pg.h);
@@ -896,8 +1020,8 @@ document.addEventListener('keydown', e => {
   if (mod && k === 'z'){ e.preventDefault(); e.shiftKey ? redo() : undo(); }
   else if (mod && k === 'y'){ e.preventDefault(); redo(); }
   else if (mod || e.altKey) return;
-  else if (e.key === 'ArrowRight' || e.key === 'PageDown'){ e.preventDefault(); gotoPage(pi + 1); }
-  else if (e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); gotoPage(pi - 1); }
+  else if (e.key === 'ArrowRight' || e.key === 'PageDown'){ e.preventDefault(); stepPage(1); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); stepPage(-1); }
   else if (e.key === 'Delete' || e.key === 'Backspace'){ if (sel || selEl){ e.preventDefault(); deleteSelection(); } }
   else if (e.key === 'Escape'){ if (sel || selEl){ clearSel(); requestRender(); } else if (app.menu) closeMenu(); }
   else if (KEY_TOOLS[k]) setTool(KEY_TOOLS[k]);
